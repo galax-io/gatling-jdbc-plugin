@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       # sbt 2.0.9 (project/build.properties) needs JDK 17+. Only the Coursier
@@ -42,15 +42,15 @@ jobs:
       # incrementally, so restoring its task cache (~/.cache/sbt) or target/
       # could skip tests. Hence no `cache: sbt` here and no ~/.sbt cache.
       - name: Setup Java (Temurin 17)
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: sbt/setup-sbt@v1
+      - uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1.5.16
         with:
           disk-cache: false # FR-007: never restore the sbt 2 task cache
       - name: Cache Coursier
-        uses: coursier/cache-action@v9
+        uses: coursier/cache-action@ee0650f98295f27a505e4bfd284c9bfaa913a465 # v9.0.1
       - name: Check Formatting
         run: sbt scalafmtCheckAll scalafmtSbtCheck
       - name: Compile
@@ -61,7 +61,7 @@ jobs:
       - name: Tests (including Gatling JDBC example on H2)
         run: sbt coverage "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest" test coverageReport coverageOff
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           # sbt 2 writes reports under target/out/jvm/scala-<version>/<module>/.
           files: target/out/jvm/scala-2.13.18/gatling-jdbc-plugin/scoverage-report/scoverage.xml
