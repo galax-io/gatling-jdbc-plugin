@@ -9,5 +9,5 @@ chmod +x .githooks/pre-commit 2>/dev/null || true
 git config core.hooksPath .githooks
 
 echo "git hook enabled — core.hooksPath -> $(git config --get core.hooksPath)"
-echo "  pre-commit: format-check --fix (formats the staged files and stages them again)"
+echo "  pre-commit: lefthook (formats the staged files; needs lefthook, ktlint, shfmt: brew install lefthook ktlint shfmt)"
 echo "  bypass:     git commit --no-verify"

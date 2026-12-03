@@ -554,10 +554,10 @@ sbt test
 sbt "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest"
 
 # Check formatting
-sbt scalafmtCheckAll
+sbt scalafmtCheckAll javafmtCheckAll
 
 # Format code
-sbt scalafmtAll
+sbt scalafmtAll javafmtAll
 ```
 
 ## License
