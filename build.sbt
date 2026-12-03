@@ -37,6 +37,5 @@ lazy val root = (project in file("."))
     ),
   )
 
-// google-java-format for the Java sources: 1.28.0 is the newest that runs on Java 17, which CI uses.
+// google-java-format (Google style) for the Java sources: 1.28.0 is the newest that runs on Java 17, which CI uses.
 ThisBuild / javafmtFormatterCompatibleJavaVersion := 17
-ThisBuild / javafmtStyle                          := com.google.googlejavaformat.java.JavaFormatterOptions.Style.AOSP
