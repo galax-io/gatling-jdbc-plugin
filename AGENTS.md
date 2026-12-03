@@ -23,21 +23,20 @@ JDBC plugin for Gatling — query, insert, batch, raw SQL, and stored-procedure 
 ## Commands
 
 ```bash
-# install   sbt update Test/compile scalafmtCheckAll scalafmtSbtCheck javafmtCheckAll mimaReportBinaryIssues coverage update coverageOff
+# install   sbt update Test/compile scalafmtCheckAll scalafmtSbtCheck mimaReportBinaryIssues coverage update coverageOff
 # test      sbt test
-sbt scalafmtAll scalafmtSbt javafmtAll            # format — run before every push
-sbt scalafmtCheckAll scalafmtSbtCheck javafmtCheckAll # format gate — must pass before push
+sbt scalafmtAll scalafmtSbt                       # format — run before every push
+sbt scalafmtCheckAll scalafmtSbtCheck             # format gate — must pass before push
 ktlint -F '**/*.kt'                               # format Kotlin
 sbt clean compile                                 # compile
 sbt test                                          # ScalaTest unit/integration
 sbt "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest"   # Gatling JDBC example on H2
 sbt coverage test coverageReport coverageOff      # coverage report (Codecov)
 brew install lefthook ktlint shfmt                # what the pre-commit hook runs
-export SBT_JAVAFMT_JAVA_HOME=/path/to/jdk-21      # the Java formatter needs 21+ when sbt runs on an older JDK
 bash scripts/install-hooks.sh                     # enable the pre-commit git hook — once per clone
 ```
 
-Default verification: `sbt scalafmtCheckAll scalafmtSbtCheck javafmtCheckAll compile test`.
+Default verification: `sbt scalafmtCheckAll scalafmtSbtCheck compile test`.
 
 A pre-commit git hook (see Tooling) formats the staged files on every commit; compile + tests run in CI.
 
@@ -73,7 +72,7 @@ A pre-commit git hook (see Tooling) formats the staged files on every commit; co
 
 ## Boundaries
 
-**Always:** format before commit (`sbt scalafmtAll scalafmtSbt javafmtAll`), branch from `main`, keep commits semantic and green, preserve backward compat for published Scala/Java APIs and downstream consumers. `build.sbt` + `project/Dependencies.scala` + `project/plugins.sbt` = dependency truth; `.github/workflows/` = CI/release truth.
+**Always:** format before commit (`sbt scalafmtAll scalafmtSbt`), branch from `main`, keep commits semantic and green, preserve backward compat for published Scala/Java APIs and downstream consumers. `build.sbt` + `project/Dependencies.scala` + `project/plugins.sbt` = dependency truth; `.github/workflows/` = CI/release truth.
 
 **Ask first:** new deps or upgrades, changing public API signatures / observable behavior / serialized formats, editing another repo, release/publish workflow changes.
 
@@ -155,7 +154,7 @@ Route work by the reasoning it needs, not by habit; parallelize only where agent
 ## Commits & PRs
 
 - **Spec-first.** `specs/BCKLG-<N>-<feature>/` artifacts → `docs(speckit): add BCKLG-<N>-<feature> spec/plan/tasks` as the first commit of the backlog PR that carries the feature's work, BEFORE any `feat`/`fix`. Never folded into an implementation commit, never a spec-only PR; that PR merges together with the feature's PRs in the other repositories (backlog constitution, Principle II).
-- **1 issue = 1 commit.** Each tracked GitHub issue maps to one semantic commit (`feat(scope): … (#NNN)`), green on its own (`sbt scalafmtCheckAll scalafmtSbtCheck javafmtCheckAll compile test`). Docs and out-of-scope improvements go in separate PRs — never mixed with issue commits.
+- **1 issue = 1 commit.** Each tracked GitHub issue maps to one semantic commit (`feat(scope): … (#NNN)`), green on its own (`sbt scalafmtCheckAll scalafmtSbtCheck compile test`). Docs and out-of-scope improvements go in separate PRs — never mixed with issue commits.
 - **Conventional Commits drive the changelog & version.** git-cliff groups release notes by type (`feat`/`fix`/`perf`/`docs`/deps/…); the subjects since the last tag also guide the version you pick (`feat` → minor, `!:`/`BREAKING CHANGE` → major, else patch). Write accurate subjects.
 - **Intent, not path.** No add-then-remove within a PR. Squash churn before review.
 - **1 concern per PR.** Feature ≠ docs/README. Stack dependent PRs; update with `--force-with-lease`.
@@ -198,7 +197,7 @@ Pushing a `vX.Y.Z` tag on `main` or a `release/*` branch:
 
 - [`setup-speckit.sh`](setup-speckit.sh) — installs spec-kit extensions/presets. Run deliberately: needs the `specify` CLI + network and installs from third-party GitHub archives, **auto-accepting spec-kit's untrusted-source prompt** — review the pinned sources in the script before running.
 - [`cliff.toml`](cliff.toml) — git-cliff config: Conventional Commits → grouped GitHub Release notes (used by `release.yml`).
-- [`.githooks/pre-commit`](.githooks/pre-commit) — shared git hook (wired via `core.hooksPath`): runs [lefthook](lefthook.yml), which formats what a commit stages (sbt `scalafmtAll`/`javafmtAll`, ktlint, shfmt) and stages it again (compile + tests stay in CI). Bypass with `git commit --no-verify`.
+- [`.githooks/pre-commit`](.githooks/pre-commit) — shared git hook (wired via `core.hooksPath`): runs [lefthook](lefthook.yml), which formats what a commit stages (sbt `scalafmtAll`, ktlint, shfmt) and stages it again (compile + tests stay in CI). Bypass with `git commit --no-verify`.
 - [`scripts/install-hooks.sh`](scripts/install-hooks.sh) — enable it (`git config core.hooksPath .githooks`); run once per clone.
 - `specs/` — spec-kit working dir; features live in `specs/NNN-<feature>/`.
 

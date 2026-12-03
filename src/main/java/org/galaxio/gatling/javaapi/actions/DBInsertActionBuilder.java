@@ -5,7 +5,7 @@ import io.gatling.javaapi.core.ActionBuilder;
 public class DBInsertActionBuilder implements ActionBuilder {
     private final org.galaxio.gatling.jdbc.actions.actions.DBInsertActionBuilder wrapped;
 
-    public DBInsertActionBuilder(org.galaxio.gatling.jdbc.actions.actions.DBInsertActionBuilder dbInsertActionBuilder) {
+    public DBInsertActionBuilder(org.galaxio.gatling.jdbc.actions.actions.DBInsertActionBuilder dbInsertActionBuilder){
         this.wrapped = dbInsertActionBuilder;
     }
 

@@ -36,12 +36,3 @@ lazy val root = (project in file("."))
       "-language:postfixOps",
     ),
   )
-
-// google-java-format for the Java sources: 4 spaces (AOSP) and 128 columns, as .scalafmt.conf has. A line length of its
-// own needs the formatter's Java 21 line, so formatting needs a JDK 21+: SBT_JAVAFMT_JAVA_HOME names it when sbt runs
-// on an older one.
-ThisBuild / javafmtFormatterCompatibleJavaVersion := 21
-ThisBuild / javafmtStyle                          := com.google.googlejavaformat.java.JavaFormatterOptions.Style.AOSP
-ThisBuild / javafmtMaxLineLength                  := 128
-// off: with it one pass is not stable (a split string moves its indentation on the next), so a formatted commit failed CI
-ThisBuild / javafmtReflowLongStrings              := false

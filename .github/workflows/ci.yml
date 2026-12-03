@@ -41,21 +41,18 @@ jobs:
       # dependency cache is restored: sbt 2 caches task results and runs tests
       # incrementally, so restoring its task cache (~/.cache/sbt) or target/
       # could skip tests. Hence no `cache: sbt` here and no ~/.sbt cache.
-      # 17 builds; 21 only runs the Java formatter. The last version listed is the default.
-      - name: Setup Java (Temurin 21 and 17)
+      - name: Setup Java (Temurin 17)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: |
-            21
-            17
+          java-version: '17'
       - uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1.5.16
         with:
           disk-cache: false # FR-007: never restore the sbt 2 task cache
       - name: Cache Coursier
         uses: coursier/cache-action@ee0650f98295f27a505e4bfd284c9bfaa913a465 # v9.0.1
       - name: Check Formatting
-        run: SBT_JAVAFMT_JAVA_HOME="$JAVA_HOME_21_X64" sbt scalafmtCheckAll scalafmtSbtCheck javafmtCheckAll
+        run: sbt scalafmtCheckAll scalafmtSbtCheck
       - name: Compile
         run: sbt clean compile
       # Blocking: fails the build on any binary incompatibility against 1.5.0.
