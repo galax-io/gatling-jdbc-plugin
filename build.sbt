@@ -37,5 +37,11 @@ lazy val root = (project in file("."))
     ),
   )
 
-// google-java-format (Google style) for the Java sources: 1.28.0 is the newest that runs on Java 17, which CI uses.
-ThisBuild / javafmtFormatterCompatibleJavaVersion := 17
+// google-java-format for the Java sources: 4 spaces (AOSP) and 128 columns, as .scalafmt.conf has. A line length of its
+// own needs the formatter's Java 21 line, so formatting needs a JDK 21+: SBT_JAVAFMT_JAVA_HOME names it when sbt runs
+// on an older one.
+ThisBuild / javafmtFormatterCompatibleJavaVersion := 21
+ThisBuild / javafmtStyle                          := com.google.googlejavaformat.java.JavaFormatterOptions.Style.AOSP
+ThisBuild / javafmtMaxLineLength                  := 128
+// off: with it one pass is not stable (a split string moves its indentation on the next), so a formatted commit failed CI
+ThisBuild / javafmtReflowLongStrings              := false

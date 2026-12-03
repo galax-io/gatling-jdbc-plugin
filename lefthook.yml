@@ -3,9 +3,14 @@
 pre-commit:
   jobs:
     # sbt has no cheap way to take file names; the repository is kept formatted, so only the staged files change
-    - name: scala and java
-      glob: "*.{scala,sbt,java}"
-      run: sbt -batch --server scalafmtAll scalafmtSbt javafmtAll
+    - name: scala
+      glob: "*.{scala,sbt}"
+      run: sbt -batch --server scalafmtAll scalafmtSbt
+      stage_fixed: true
+    # needs a JDK 21+: SBT_JAVAFMT_JAVA_HOME when sbt runs on an older one
+    - name: java
+      glob: "*.java"
+      run: sbt -batch --server javafmtAll
       stage_fixed: true
     - name: kotlin
       glob: "*.{kt,kts}"

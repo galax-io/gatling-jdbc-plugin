@@ -33,6 +33,7 @@ sbt test                                          # ScalaTest unit/integration
 sbt "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest"   # Gatling JDBC example on H2
 sbt coverage test coverageReport coverageOff      # coverage report (Codecov)
 brew install lefthook ktlint shfmt                # what the pre-commit hook runs
+export SBT_JAVAFMT_JAVA_HOME=/path/to/jdk-21      # the Java formatter needs 21+ when sbt runs on an older JDK
 bash scripts/install-hooks.sh                     # enable the pre-commit git hook — once per clone
 ```
 
