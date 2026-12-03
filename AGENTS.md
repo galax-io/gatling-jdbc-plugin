@@ -27,10 +27,12 @@ JDBC plugin for Gatling — query, insert, batch, raw SQL, and stored-procedure 
 # test      sbt test
 sbt scalafmtAll scalafmtSbt                       # format — run before every push
 sbt scalafmtCheckAll scalafmtSbtCheck             # format gate — must pass before push
+ktlint -F '**/*.kt'                               # format Kotlin
 sbt clean compile                                 # compile
 sbt test                                          # ScalaTest unit/integration
 sbt "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest"   # Gatling JDBC example on H2
 sbt coverage test coverageReport coverageOff      # coverage report (Codecov)
+brew install lefthook ktlint shfmt                # what the pre-commit hook runs
 bash scripts/install-hooks.sh                     # enable the pre-commit git hook — once per clone
 ```
 
@@ -195,7 +197,7 @@ Pushing a `vX.Y.Z` tag on `main` or a `release/*` branch:
 
 - [`setup-speckit.sh`](setup-speckit.sh) — installs spec-kit extensions/presets. Run deliberately: needs the `specify` CLI + network and installs from third-party GitHub archives, **auto-accepting spec-kit's untrusted-source prompt** — review the pinned sources in the script before running.
 - [`cliff.toml`](cliff.toml) — git-cliff config: Conventional Commits → grouped GitHub Release notes (used by `release.yml`).
-- [`.githooks/pre-commit`](.githooks/pre-commit) — shared git hook (wired via `core.hooksPath`): runs [`.githooks/format-check --fix`](.githooks/format-check), which formats the staged files (Scala and sbt with `sbt scalafmtOnly`, only the staged ones), stages them again and refuses those it cannot, such as a file staged in part (compile + tests stay in CI). Bypass with `git commit --no-verify`.
+- [`.githooks/pre-commit`](.githooks/pre-commit) — shared git hook (wired via `core.hooksPath`): runs [lefthook](lefthook.yml), which formats what a commit stages (sbt `scalafmtAll`, ktlint, shfmt) and stages it again (compile + tests stay in CI). Bypass with `git commit --no-verify`.
 - [`scripts/install-hooks.sh`](scripts/install-hooks.sh) — enable it (`git config core.hooksPath .githooks`); run once per clone.
 - `specs/` — spec-kit working dir; features live in `specs/NNN-<feature>/`.
 

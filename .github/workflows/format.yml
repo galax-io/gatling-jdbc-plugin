@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   format:
-    name: shell and Python formatting
+    name: shell and Kotlin formatting
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -27,19 +27,16 @@ jobs:
       - name: Install shfmt (pinned)
         run: go install mvdan.cc/sh/v3/cmd/shfmt@v3.14.1
 
-      - name: Install ruff (pinned)
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          version: "0.13.9"
-          enable-cache: false
-
-      - name: Check every tracked file is formatted
+      - name: Check shell formatting
         run: |
-          gopath="$(go env GOPATH)"
-          export PATH="$gopath/bin:$PATH"
-          uv tool install ruff==0.17.6
-          export PATH="$HOME/.local/bin:$PATH"
-          bash .githooks/format-check --all
+          git ls-files -z '*.sh' ':!.specify' ':!.claude' ':!.agents' |
+            xargs -0 "$(go env GOPATH)/bin/shfmt" -i 2 -ci -d
 
-      - name: Test the pre-commit hook
-        run: bash .githooks/pre-commit_test.sh
+      - name: Install ktlint (pinned)
+        run: |
+          curl -sSfLo "$RUNNER_TEMP/ktlint" https://github.com/ktlint/ktlint/releases/download/1.8.0/ktlint
+          echo "a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75  $RUNNER_TEMP/ktlint" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/ktlint"
+
+      - name: Check Kotlin formatting
+        run: '"$RUNNER_TEMP/ktlint" "**/*.kt" "**/*.kts"'

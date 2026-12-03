@@ -7,7 +7,7 @@ import org.galaxio.gatling.jdbc.test.scenarios.KtJdbcBasicSimulation.scn
 class KtJdbcDebugTest : Simulation() {
     init {
         setUp(
-            scn.injectOpen(atOnceUsers(1))
+            scn.injectOpen(atOnceUsers(1)),
         ).protocols(KtJdbcProtocol.dataBase)
     }
 }
