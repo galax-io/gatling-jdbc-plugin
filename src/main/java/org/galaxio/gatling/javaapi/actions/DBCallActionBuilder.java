@@ -1,6 +1,7 @@
 package org.galaxio.gatling.javaapi.actions;
 
 import io.gatling.javaapi.core.ActionBuilder;
+
 import scala.jdk.javaapi.CollectionConverters;
 
 import java.util.ArrayList;
@@ -10,7 +11,8 @@ import java.util.Map;
 public class DBCallActionBuilder implements ActionBuilder {
     private final org.galaxio.gatling.jdbc.actions.actions.DBCallActionBuilder wrapped;
 
-    public DBCallActionBuilder(org.galaxio.gatling.jdbc.actions.actions.DBCallActionBuilder dbCallActionBuilder){
+    public DBCallActionBuilder(
+            org.galaxio.gatling.jdbc.actions.actions.DBCallActionBuilder dbCallActionBuilder) {
         this.wrapped = dbCallActionBuilder;
     }
 
@@ -25,6 +27,7 @@ public class DBCallActionBuilder implements ActionBuilder {
      * checks via Gatling EL (e.g. {@code "#{outResult}"}).
      *
      * <p>Example:
+     *
      * <pre>{@code
      * jdbc("call my_proc")
      *   .call("MY_PROC")

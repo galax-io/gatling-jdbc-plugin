@@ -1,0 +1,6 @@
+root = true
+
+[*.{kt,kts}]
+# ktlint is here to format: these two rules ask for changes it cannot make itself.
+ktlint_standard_no-wildcard-imports = disabled
+ktlint_standard_max-line-length = disabled

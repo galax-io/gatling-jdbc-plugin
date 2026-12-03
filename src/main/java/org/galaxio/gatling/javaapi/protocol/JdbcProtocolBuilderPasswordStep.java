@@ -3,7 +3,9 @@ package org.galaxio.gatling.javaapi.protocol;
 public class JdbcProtocolBuilderPasswordStep {
     private final org.galaxio.gatling.jdbc.protocol.JdbcProtocolBuilderPasswordStep wrapped;
 
-    public JdbcProtocolBuilderPasswordStep(org.galaxio.gatling.jdbc.protocol.JdbcProtocolBuilderPasswordStep jdbcProtocolBuilderPasswordStep){
+    public JdbcProtocolBuilderPasswordStep(
+            org.galaxio.gatling.jdbc.protocol.JdbcProtocolBuilderPasswordStep
+                    jdbcProtocolBuilderPasswordStep) {
         this.wrapped = jdbcProtocolBuilderPasswordStep;
     }
 
