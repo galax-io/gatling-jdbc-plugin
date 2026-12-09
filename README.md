@@ -27,7 +27,7 @@ JDBC protocol plugin for [Gatling](https://gatling.io/) load testing framework. 
 
 | Plugin Version | Gatling | Scala | Java |
 |---|---|---|---|
-| 1.x.y | 3.13.x | 2.13 | 11+ |
+| 1.x.y | 3.13.x | 2.13 | 17+ |
 | 0.20.x | 3.13.x | 2.13 | 17+ |
 
 > **Branch strategy:** `main` targets Gatling 3.13.x.
