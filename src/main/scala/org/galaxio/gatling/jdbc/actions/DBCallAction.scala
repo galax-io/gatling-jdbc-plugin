@@ -1,6 +1,5 @@
 package org.galaxio.gatling.jdbc.actions
 
-import io.gatling.commons.stats.OK
 import io.gatling.commons.validation
 import io.gatling.commons.validation.SuccessWrapper
 import io.gatling.core.action.{Action, ChainableAction}
@@ -9,8 +8,6 @@ import io.gatling.core.stats.StatsEngine
 import io.gatling.core.structure.ScenarioContext
 import io.gatling.core.util.NameGen
 import org.galaxio.gatling.jdbc.db.SQL
-
-import scala.util.{Failure, Success}
 
 case class DBCallAction(
     requestName: Expression[String],
@@ -23,12 +20,11 @@ case class DBCallAction(
 
   override val name: String = genName("jdbcCallAction")
 
-  private def makeCallString(procedureName: String, inParams: Seq[(String, Any)], outParams: Seq[(String, Int)]) =
-    if (outParams.isEmpty) {
-      s"CALL $procedureName (${inParams.map(s => s"{${s._1}}").mkString(",")})"
-    } else {
-      s"CALL $procedureName (${inParams.map(s => s"{${s._1}}").mkString(",")}, ${outParams.map(s => s"${s._1} =>{${s._1}}").mkString(",")})"
-    }
+  private def makeCallString(procedureName: String, inParams: Seq[(String, Any)], outParams: Seq[(String, Int)]) = {
+    val in  = inParams.map(s => s"{${s._1}}").mkString(",")
+    val out = outParams.map(s => s"${s._1} =>{${s._1}}").mkString(",")
+    s"CALL $procedureName (${Seq(in, out).filter(_.nonEmpty).mkString(", ")})"
+  }
 
   override def execute(session: Session): Unit =
     (for {
@@ -43,15 +39,7 @@ case class DBCallAction(
                     .withParamsMap(pParams.toMap)
                     .withOutParams(outParams)
       startTime = now
-    } yield dbClient.call(sql.sql, sql.params, sql.outParams) {
-      case Success(outValues) =>
-        // Surface each OUT parameter value into the Gatling session under its parameter name so that
-        // downstream actions and checks can reference them via session attributes (e.g. "#{outParamName}").
-        val updatedSession = outValues.foldLeft(session) { case (s, (name, value)) => s.set(name, value) }
-        executeNext(updatedSession, startTime, now, OK, next, rn, None, None)
-      case Failure(exception) => reportError(session, startTime, rn, exception)
-
-    })
+    } yield dbClient.call(sql.sql, sql.params, sql.outParams)(reportCallResult(session, startTime, rn)))
       .onFailure(crashOnFailure(session, requestName))
 
   override def statsEngine: StatsEngine = ctx.coreComponents.statsEngine

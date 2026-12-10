@@ -1,6 +1,6 @@
 package org.galaxio.gatling.jdbc.actions
 
-import io.gatling.commons.stats.{KO, Status}
+import io.gatling.commons.stats.{KO, OK, Status}
 import io.gatling.commons.validation._
 import io.gatling.core.action.{Action, ChainableAction}
 import io.gatling.core.session.{Expression, Session}
@@ -8,6 +8,8 @@ import io.gatling.core.structure.ScenarioContext
 import org.galaxio.gatling.jdbc.db.{JDBCClient, SqlIdentifier}
 import org.galaxio.gatling.jdbc.protocol.{JdbcProtocol, Redaction}
 import org.slf4j.LoggerFactory
+
+import scala.util.{Failure, Success, Try}
 
 trait ActionBase { self: ChainableAction =>
   val ctx: ScenarioContext
@@ -65,6 +67,19 @@ trait ActionBase { self: ChainableAction =>
       Some("ERROR"),
       Some(Redaction.koMessage(exception)),
     )
+  }
+
+  /** Callback of a stored-procedure call: each OUT parameter value the database returned is set in the session under its
+    * parameter name, so that downstream actions and checks can reference it (e.g. `#{outParamName}`); a failure is reported as
+    * KO.
+    */
+  protected def reportCallResult(session: Session, startTime: Long, requestName: String)(
+      result: Try[Map[String, Any]],
+  ): Unit = result match {
+    case Success(outValues) =>
+      val updatedSession = outValues.foldLeft(session) { case (s, (name, value)) => s.set(name, value) }
+      executeNext(updatedSession, startTime, now, OK, next, requestName, None, None)
+    case Failure(exception) => reportError(session, startTime, requestName, exception)
   }
 
   /** Validation crash handler: log a request crash and emit a KO response for the unresolved request.

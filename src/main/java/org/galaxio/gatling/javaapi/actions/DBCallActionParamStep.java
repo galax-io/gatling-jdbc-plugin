@@ -11,9 +11,48 @@ public class DBCallActionParamStep {
         this.wrapped = wrapped;
     }
 
+    /**
+     * Declare the IN parameters of the stored procedure call.
+     *
+     * @param values map of parameter name to value
+     * @return a new builder with the IN parameters configured
+     * @deprecated the order of the arguments is the order of the {@code Map}, and {@code Map.of}
+     *             keeps no order, so they may land on the wrong positions. Use
+     *             {@link #param(String, Object)}, which keeps the order of the calls, or
+     *             {@link DBBaseAction#rawCall(String)}, where the text sets the position.
+     */
+    @Deprecated
     public DBCallActionBuilder params(Map<String, Object> values){
         return new DBCallActionBuilder(wrapped.params(
                 Utils.getSeq(values))
         );
+    }
+
+    /**
+     * Declare the first IN parameter of the stored procedure call, see
+     * {@link DBCallActionBuilder#param(String, Object)}.
+     *
+     * @param name  the name of the parameter, written {@code {name}} in the CALL statement
+     * @param value the value, or a Gatling EL expression
+     * @return a new builder with the parameter declared
+     */
+    public DBCallActionBuilder param(String name, Object value){
+        return withoutParams().param(name, value);
+    }
+
+    /**
+     * Declare the first OUT parameter of a stored procedure call that has no IN parameters, see
+     * {@link DBCallActionBuilder#outParam(String, int)}.
+     *
+     * @param name the name of the parameter, written {@code {name}} in the CALL statement
+     * @param type the SQL type, a constant of {@link java.sql.Types}
+     * @return a new builder with the parameter declared
+     */
+    public DBCallActionBuilder outParam(String name, int type){
+        return withoutParams().outParam(name, type);
+    }
+
+    private DBCallActionBuilder withoutParams(){
+        return new DBCallActionBuilder(wrapped.params(Utils.getSeq(Map.of())));
     }
 }

@@ -29,6 +29,46 @@ public final class DBBaseAction{
         return new DBCallActionParamStep(wrapped.call(Expressions.toStringExpression(procedureName)));
     }
 
+    /**
+     * A call with the text written by the user, the way {@link #rawSql(String)} takes a statement.
+     *
+     * <p>Three forms reach the driver as written, with every {@code {name}} replaced by {@code ?}:
+     * <ul>
+     *   <li>{@code {call f({a}, {o})}}: the outer braces are kept;</li>
+     *   <li>{@code { {r} = call f({a}) }}: the return value gets the name {@code r}, written
+     *       {@code {r}}; {@code {? = call f(...)}} is refused;</li>
+     *   <li>a plain {@code CALL p({a}, {b})}.</li>
+     * </ul>
+     *
+     * <p>{@code .params(...)} and {@code .outParams(...)} bind the values by the name in braces.
+     * The text sets the position of every argument, so the order of a {@code Map} does not matter
+     * and {@code Map.of} is fine. Both may be left out; the value of each OUT parameter is stored
+     * in the session under its name.
+     *
+     * <p>The request fails before the database is reached when a placeholder is bound by neither or
+     * left without its closing brace, when an IN or OUT name is not in the text, or when a name is both
+     * IN and OUT (INOUT is not supported). Write every value as {@code {name}} and bind it:
+     * a bare {@code ?} is not searched for and shifts the positions, and Gatling EL
+     * ({@code #{...}}) in the text becomes part of the SQL, as in {@code rawSql}.
+     *
+     * <p>On PostgreSQL a function with OUT parameters is called by {@code {call ...}}, a
+     * procedure by {@code CALL}; the order of the OUT placeholders is the order in which the
+     * function or procedure declares them.
+     *
+     * <p>Example:
+     * <pre>{@code
+     * jdbc("f").rawCall("{call f({a}, {o})}")
+     *   .params(Map.of("a", "#{userId}"))
+     *   .outParams(Map.of("o", java.sql.Types.INTEGER))
+     * }</pre>
+     *
+     * @param text the text of the call, with named placeholders {@code {name}}
+     * @return the builder of the call
+     */
+    public RawCallActionBuilder rawCall(String text){
+        return new RawCallActionBuilder(wrapped.rawCall(Expressions.toStringExpression(text)));
+    }
+
     public RawSqlActionBuilder rawSql(String queryString){
         return new RawSqlActionBuilder(wrapped.rawSql(Expressions.toStringExpression(queryString)));
     }

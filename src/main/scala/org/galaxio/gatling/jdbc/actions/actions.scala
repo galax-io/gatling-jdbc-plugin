@@ -16,6 +16,28 @@ object actions {
 
     def rawSql(queryString: Expression[String]): RawSqlActionBuilder = RawSqlActionBuilder(requestName, queryString)
 
+    /** A call with the text written by the user, the way [[rawSql]] takes a statement: any text of a call, JDBC escape forms
+      * included.
+      *
+      * Three forms reach the driver as written, with every `{name}` replaced by `?`:
+      *   - `{call f({a}, {o})}`: the outer braces are kept;
+      *   - `{ {r} = call f({a}) }`: the return value gets the name `r`, written `{r}`; `{? = call f(…)}` is refused;
+      *   - a plain `CALL p({a}, {b})`.
+      *
+      * `.params` and `.outParams` bind the values by the name in braces; the text sets the position, so `.outParams` need not
+      * follow the order of the text, and both may be left out. The value of each OUT parameter is stored in the session under
+      * its name.
+      *
+      * The request fails before the database is reached when a placeholder is bound by neither or left without its closing
+      * brace, when an IN or OUT name is not in the text, or when a name is both IN and OUT (INOUT is not supported). Write
+      * every value as `{name}` and bind it: a bare `?` is not searched for and shifts the positions, and Gatling EL (`#{…}`) in
+      * the text becomes part of the SQL, as in [[rawSql]].
+      *
+      * On PostgreSQL a function with OUT parameters is called by `{call …}`, a procedure by `CALL`; the order of the OUT
+      * placeholders is the order in which the function or procedure declares them.
+      */
+    def rawCall(text: Expression[String]): RawCallActionBuilder = RawCallActionBuilder(requestName, text)
+
     def queryP(sql: Expression[String]): QueryActionParamsStep = QueryActionParamsStep(requestName, sql)
     def query(sql: Expression[String]): QueryActionBuilder     = QueryActionBuilder(requestName, sql, params = Seq.empty)
     def batch(actions: BatchAction*): BatchActionBuilder       = BatchActionBuilder(requestName, actions)
@@ -137,6 +159,25 @@ object actions {
 
   case class RawSqlActionBuilder(requestName: Expression[String], query: Expression[String]) extends ActionBuilder {
     override def build(ctx: ScenarioContext, next: Action): Action = DBRawQueryAction(requestName, query, ctx, next)
+  }
+
+  /** The builder of [[DBBaseAction.rawCall]]: `.params` and `.outParams` are optional, and each replaces the earlier one. */
+  final case class RawCallActionBuilder(
+      requestName: Expression[String],
+      text: Expression[String],
+      sessionParams: Seq[(String, Expression[Any])] = Seq.empty,
+      outParams: Seq[(String, Int)] = Seq.empty,
+  ) extends ActionBuilder {
+    override def build(ctx: ScenarioContext, next: Action): Action =
+      DBRawCallAction(requestName, text, next, ctx, sessionParams, outParams)
+
+    /** The IN values, bound by the name in the text. */
+    def params(ps: (String, Expression[Any])*): RawCallActionBuilder = this.copy(sessionParams = ps)
+
+    /** The OUT parameters, name → `java.sql.Types` constant; the value read after the call is stored in the session under the
+      * name.
+      */
+    def outParams(ps: (String, Int)*): RawCallActionBuilder = this.copy(outParams = ps)
   }
 
   case class Columns(names: String*)

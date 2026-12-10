@@ -83,6 +83,12 @@ class RequestNameCrashSpec extends AnyFlatSpec with Matchers with JdbcActionSpec
     }
   }
 
+  "DBRawCallAction" should "emit one KO and call next once when requestName EL cannot be resolved" in {
+    assertCrashContract("crash_raw_call") { (tc, capture) =>
+      DBRawCallAction(unresolvedName, _ => Success("{call f()}"), capture, tc.ctx, Seq.empty, Seq.empty)
+    }
+  }
+
   "DBBatchAction" should "emit one KO and call next once when batchName EL cannot be resolved" in {
     assertCrashContract("crash_batch") { (tc, capture) =>
       DBBatchAction(

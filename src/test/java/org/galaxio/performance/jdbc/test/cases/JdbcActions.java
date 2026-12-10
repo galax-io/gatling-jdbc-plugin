@@ -39,7 +39,8 @@ public class JdbcActions {
     public static DBCallActionBuilder callTest(){
         return jdbc("CALL PROCEDURE TEST")
                 .call("TEST_PROCEDURE")
-                .params(Map.of("p1", "value1", "p2", 24L));
+                .param("p1", "value1")
+                .param("p2", 24L);
     }
 
     public static BatchActionBuilder batchTest(){
