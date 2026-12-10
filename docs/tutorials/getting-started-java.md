@@ -82,7 +82,7 @@ Notice that `.check(...)` is chained directly onto `.params(...)` because `Query
 
 ## 4. Wire the scenario and simulation
 
-Create `JdbcDebugTest.java` combining the scenario steps with `JdbcProtocol.dataBase`:
+Create `JdbcSimulation.java` combining the scenario steps with `JdbcProtocol.dataBase`:
 
 ```java
 package org.galaxio.performance.jdbc.test;
@@ -93,7 +93,7 @@ import org.galaxio.performance.jdbc.test.cases.JdbcActions;
 
 import static io.gatling.javaapi.core.CoreDsl.*;
 
-public class JdbcDebugTest extends Simulation {
+public class JdbcSimulation extends Simulation {
     private final ScenarioBuilder scn = scenario("JDBC scenario")
             .exec(JdbcActions.createTable())
             .exec(JdbcActions.insertTest())
@@ -114,12 +114,12 @@ Notice that `.protocols(JdbcProtocol.dataBase)` is called on `setUp(...)`.
 Run the simulation using your Gradle Gatling task:
 
 ```bash
-./gradlew gatlingRun --simulation org.galaxio.performance.jdbc.test.JdbcDebugTest
+./gradlew gatlingRun --simulation org.galaxio.performance.jdbc.test.JdbcSimulation
 ```
 
 Gatling executes the three requests (`Create table`, `INSERT TEST`, `SELECT TEST`), reports all three as `OK`, and writes the HTML summary report under `build/reports/gatling/`.
 
-For a full working Java example in this repository, see [JdbcDebugTest.java](../../src/test/java/org/galaxio/performance/jdbc/test/JdbcDebugTest.java), [JdbcBasicSimulation.java](../../src/test/java/org/galaxio/performance/jdbc/test/scenarios/JdbcBasicSimulation.java), and [JdbcActions.java](../../src/test/java/org/galaxio/performance/jdbc/test/cases/JdbcActions.java).
+For a full working Java example in this repository, see [the Java example suite](../../src/test/java/org/galaxio/performance/jdbc/test), including [JdbcBasicSimulation.java](../../src/test/java/org/galaxio/performance/jdbc/test/scenarios/JdbcBasicSimulation.java) and [JdbcActions.java](../../src/test/java/org/galaxio/performance/jdbc/test/cases/JdbcActions.java).
 
 ## Next steps
 

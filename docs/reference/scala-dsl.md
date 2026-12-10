@@ -91,7 +91,7 @@ jdbc("insert user")
 ## Raw SQL actions (`RawSqlActionBuilder`)
 
 - **Signature**: `case class RawSqlActionBuilder(requestName: Expression[String], query: Expression[String]) extends ActionBuilder`
-- **Execution**: Resolves `query` against the session and calls `Statement.execute(sql)` via `JDBCClient.executeRaw`. Returns no result rows and accepts no checks.
+- **Execution**: Resolves `query` against the session and calls `Statement.execute(sql)`. Returns no result rows and accepts no checks.
 
 **Example:**
 
@@ -213,7 +213,7 @@ jdbc("batch users").batch(
 | `null` | `NullParam` |
 | Any other non-null value | `StrParam(v.toString)` |
 
-### Placeholder interpolation (`JDBCClient.Interpolator`)
+### Placeholder interpolation
 
 - Named placeholders `{name}` outside single-quoted string literals `'...'`, double-quoted identifiers `"..."`, line comments `-- ...`, and block comments `/* ... */` are replaced with ` ?` and indexed left-to-right (1-based).
 - Repeated `{name}` placeholders bind all occurrences to the same parameter value.

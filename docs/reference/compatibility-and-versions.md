@@ -45,7 +45,7 @@ Runtime compatibility, dependency baseline, and documented behavior changes for 
 - **Bounded query retrieval and discard path (#86)**: Queries without checks stream and drain the `ResultSet` without retaining rows. `QueryActionBuilder.maxRows(n)` caps row count on both check and discard paths and fails with `MaxRowsExceededException` when exceeded.
 - **Column label keying and duplicate check (#122, #123)**: Result maps are keyed by `ResultSetMetaData.getColumnLabel` (verbatim case). Duplicate column labels throw `DuplicateColumnLabelException` before row mapping on all query paths.
 - **LOB and Array detachment (#87)**: `Blob`, `Clob`/`NClob`, `SQLXML`, and `Array` values are materialized and their locators freed before closing the `ResultSet`.
-- **`autoCommit=false` rejection (#88)**: `JdbcProtocol` and `JDBCClient` reject `HikariConfig` with `isAutoCommit == false` at initialization.
+- **`autoCommit=false` rejection (#88)**: `JdbcProtocol` rejects `HikariConfig` with `isAutoCommit == false` at initialization.
 - **Batch primary failure preservation (#84)**: Rollback/cleanup exceptions are attached via `Throwable.addSuppressed` onto the primary failure; a connection whose rollback fails is evicted from the pool instead of restoring `autoCommit = true`.
 - **SQL identifier validation (#124)**: `insertInto(...)` and `batch(...)` validate table and static column names via `SqlIdentifier.validate`.
 

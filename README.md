@@ -158,7 +158,7 @@ class JdbcSimulation : Simulation() {
 Each JDBC action starts the Gatling clock **after** session EL resolution and identifier validation succeed, right before dispatching work to the blocking database executor, and captures the end timestamp inside the completion callback after the database call finishes and JDBC resources are closed:
 
 - **Included**: blocking thread-pool queue wait, HikariCP `getConnection` acquisition, placeholder interpolation and statement preparation, database execution, `ResultSet` reading/draining (`maxRows` enforcement and LOB detachment), and connection/statement cleanup.
-- **Excluded**: Gatling EL resolution (`#{...}`), SQL identifier validation, and `.check(...)` predicate evaluation on materialized rows (the end timestamp is recorded before checks run).
+- **Excluded**: Gatling EL resolution (`#{...}`), SQL identifier validation, and `.check(...)` predicate evaluation on materialized rows (the end timestamp is recorded before checks run). For `rawCall`, call-syntax checks (`UnnamedReturnValueException`, unclosed `{`, and IN/OUT parameter mismatches) run inside the timed database task before acquiring a connection, producing a timed `KO` rather than a pre-clock failure.
 
 See [About JDBC response time measurement](docs/explanation/response-time-measurement.md) for the full breakdown, including error and crash timing.
 
@@ -188,14 +188,8 @@ sbt scalafmtAll scalafmtSbt
 # Compile
 sbt clean compile
 
-# Check binary compatibility (MiMa against 1.5.0)
-sbt mimaReportBinaryIssues
-
-# Run all tests (unit + integration; PostgreSQL integration tests require Docker via Testcontainers)
+# Run all tests (PostgreSQL integration tests require Docker)
 sbt test
-
-# Run Gatling example simulation (H2)
-sbt "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest"
 ```
 
 ## License
