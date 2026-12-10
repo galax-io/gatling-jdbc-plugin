@@ -174,4 +174,4 @@ In `rawCall`, write the OUT placeholders in the order the function or procedure 
 
 - **Schema-qualified procedures**: Names up to 3 dot-separated segments (such as `my_schema.allocate_order`) pass `SqlIdentifier` validation in `call`. Avoid `{`, `}`, or NUL characters in procedure names. `rawCall` does not validate names: the text is yours.
 - **No check DSL on `call` or `rawCall`**: neither builder accepts `.check(...)`; validate returned OUT values in a subsequent `.exec(...)` block or query step.
-- **Update counts**: `call(...)` and `rawCall(...)` do not surface row update counts to the Gatling session.
+- **Update counts**: `call(...)` and `rawCall(...)` do not surface row update counts to the Gatling session. To verify database side effects such as inserted or updated rows, run a follow-up `queryP(...).check(...)` step against the affected table.

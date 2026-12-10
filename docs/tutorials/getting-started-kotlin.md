@@ -73,7 +73,7 @@ Notice that `mapOf("id" to 2)` preserves `2` as an `Integer` so JDBC binds it wi
 
 ## 4. Wire the simulation
 
-Create `KtJdbcDebugTest.kt` to execute the scenario with `KtJdbcProtocol.dataBase`:
+Create `KtJdbcSimulation.kt` to execute the scenario with `KtJdbcProtocol.dataBase`:
 
 ```kotlin
 package org.galaxio.gatling.jdbc.test
@@ -83,7 +83,7 @@ import io.gatling.javaapi.core.OpenInjectionStep.atOnceUsers
 import io.gatling.javaapi.core.Simulation
 import org.galaxio.gatling.jdbc.test.cases.KtJdbcActions
 
-class KtJdbcDebugTest : Simulation() {
+class KtJdbcSimulation : Simulation() {
     private val scn =
         scenario("JDBC scenario")
             .exec(KtJdbcActions.createTable())
@@ -103,12 +103,12 @@ class KtJdbcDebugTest : Simulation() {
 Run the simulation using your Gradle Gatling task:
 
 ```bash
-./gradlew gatlingRun --simulation org.galaxio.gatling.jdbc.test.KtJdbcDebugTest
+./gradlew gatlingRun --simulation org.galaxio.gatling.jdbc.test.KtJdbcSimulation
 ```
 
 Gatling executes `Create table`, `INSERT TEST`, and `SELECT CAPPED`, reports all three requests as `OK`, and writes the HTML report under `build/reports/gatling/`.
 
-For the full Kotlin example suite in this repository, see [KtJdbcDebugTest.kt](../../src/test/kotlin/org/galaxio/performance/jdbc/test/KtJdbcDebugTest.kt), [KtJdbcBasicSimulation.kt](../../src/test/kotlin/org/galaxio/performance/jdbc/test/scenarios/KtJdbcBasicSimulation.kt), and [KtJdbcActions.kt](../../src/test/kotlin/org/galaxio/performance/jdbc/test/cases/KtJdbcActions.kt).
+For the full Kotlin example suite in this repository, see [the Kotlin example suite](../../src/test/kotlin/org/galaxio/performance/jdbc/test), including [KtJdbcBasicSimulation.kt](../../src/test/kotlin/org/galaxio/performance/jdbc/test/scenarios/KtJdbcBasicSimulation.kt) and [KtJdbcActions.kt](../../src/test/kotlin/org/galaxio/performance/jdbc/test/cases/KtJdbcActions.kt).
 
 ## Next steps
 

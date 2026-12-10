@@ -12,11 +12,11 @@ Technical reference for `galax-io/gatling-jdbc-plugin`, organized by public API 
 
 ## Package map
 
-| Package | Role | Source location |
-|---|---|---|
-| `org.galaxio.gatling.jdbc` | Scala `Predef`, `JdbcDsl`, and `JdbcCheck` type alias | `src/main/scala/org/galaxio/gatling/jdbc/` |
-| `org.galaxio.gatling.jdbc.protocol` | Protocol builder, HikariCP wiring, thread pool, credential redaction | `src/main/scala/org/galaxio/gatling/jdbc/protocol/` |
-| `org.galaxio.gatling.jdbc.actions` | Action builders and Gatling `ChainableAction` implementations | `src/main/scala/org/galaxio/gatling/jdbc/actions/` |
-| `org.galaxio.gatling.jdbc.check` | `JdbcCheckSupport` and `JdbcAllRecordsCheck` | `src/main/scala/org/galaxio/gatling/jdbc/check/` |
-| `org.galaxio.gatling.jdbc.db` | `JDBCClient`, `SQL`, `ParamVal`, `SqlIdentifier`, `ResultSet` mapping, exceptions | `src/main/scala/org/galaxio/gatling/jdbc/db/` |
-| `org.galaxio.gatling.javaapi` | Java and Kotlin DSL facade (`JdbcDsl`, `protocol`, `actions`, `check`) | `src/main/java/org/galaxio/gatling/javaapi/` |
+| Package | Role |
+|---|---|
+| `org.galaxio.gatling.jdbc` | Scala `Predef`, `JdbcDsl`, and `JdbcCheck` type alias |
+| `org.galaxio.gatling.jdbc.protocol` | Protocol builder, HikariCP wiring, thread pool, credential redaction |
+| `org.galaxio.gatling.jdbc.actions` | Action builders and Gatling `ChainableAction` implementations |
+| `org.galaxio.gatling.jdbc.check` | `JdbcCheckSupport` and `JdbcAllRecordsCheck` |
+| `org.galaxio.gatling.jdbc.db` | `SQL`, `ParamVal`, `SqlIdentifier`, `ResultSet` mapping, exceptions |
+| `org.galaxio.gatling.javaapi` | Java and Kotlin DSL facade (`JdbcDsl`, `protocol`, `actions`, `check`) |

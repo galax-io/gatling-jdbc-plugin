@@ -32,7 +32,7 @@ Reference for query checks, JDBC result-set materialization, SQL identifier vali
 ### Column labels
 
 - Row map keys are read from `ResultSetMetaData.getColumnLabel(i)` (respecting `AS` aliases, verbatim case), not `getColumnName`.
-- **Duplicate labels**: Column labels are checked for uniqueness before reading the first row on **both** materialized and discard query paths. Any duplicate label throws `DuplicateColumnLabelException` naming the duplicated labels (`KO`).
+- **Duplicate labels**: Column labels are checked for uniqueness before reading the first row on **both** materialized and discard query paths. Any duplicate label throws `DuplicateColumnLabelException`. The Gatling `KO` report shows only the exception class name (`org.galaxio.gatling.jdbc.db.DuplicateColumnLabelException`); the duplicated label names appear only when `DEBUG` is enabled on `org.galaxio.gatling.jdbc.actions.ActionBase`.
 
 ### `maxRows` cap (`QueryActionBuilder.maxRows(n)`)
 

@@ -15,19 +15,19 @@ Consequently, a normal `OK` or database-error `KO` response time measures the su
 3. **Placeholder interpolation and statement preparation** — Rewriting `{name}` placeholders to `?`, binding parameters, and preparing/calling the JDBC statement (and for `batch` and no-check queries, toggling `autoCommit` for the scoped transaction).
 4. **Database execution and network round-trips** — Server query execution, stored procedure execution, or batch execution (`stmt.executeBatch()` + `conn.commit()`).
 5. **Result handling on the worker thread** — For queries **with checks**, reading rows, validating unique column labels, detaching LOBs/arrays, and enforcing `maxRows`. For queries **without checks**, draining the `ResultSet` in a streaming read transaction (still validating column labels and `maxRows` without retaining rows) and committing it.
-6. **Resource cleanup** — Closing the `ResultSet`, `Statement`, and `Connection` (returning the connection to HikariCP, or rolling back and evicting on batch rollback failure).
+6. **Resource cleanup** — Closing the `ResultSet`, `Statement`, and `Connection` (returning the connection to HikariCP, or rolling back and evicting the connection on rollback failure for `batch` and queries without checks).
 
 ## What is excluded from response time
 
 Two pieces of work happen outside the measured response-time interval:
 
-- **Gatling EL resolution and identifier validation**: Resolving `requestName`, `sql`, `params`, `values`, and validating `SqlIdentifier` rules happen before the start timestamp is captured. That keeps in-memory Scala/Java expression overhead out of database latency measurements.
+- **Gatling EL resolution and identifier validation**: Resolving `requestName`, `sql`, `params`, `values`, and validating `SqlIdentifier` rules happen before the start timestamp is captured. That keeps in-memory Scala/Java expression overhead out of database latency measurements. (For `rawCall`, call-syntax checks — `UnnamedReturnValueException`, unclosed `{` placeholders, and IN/OUT parameter mismatches — execute inside the timed database task before a connection is acquired, producing a timed `KO` rather than a pre-clock failure.)
 - **Check evaluation**: When a checked query succeeds, the end timestamp is captured **before** evaluating `.check(...)` over the materialized row list. A heavy user `simpleCheck` predicate or check exception does not inflate the reported database response time.
 
 ## Failure and crash timing
 
-- **Database, timeout, or check failure**: If database execution fails (including `queryTimeout` expiration, `SQLException`, `MaxRowsExceededException`, or `DuplicateColumnLabelException`), the end timestamp is captured when the failure callback runs, so the reported `KO` latency reflects how long the system waited before failing. When a check fails or throws, the end timestamp was already captured when the rows arrived from the database.
-- **Session validation crash**: If resolving Gatling EL fails or a table/column/procedure name violates `SqlIdentifier`, no database call is submitted. The action logs a request crash and reports `KO` with identical start and end timestamps (zero database duration).
+- **Database, timeout, or check failure**: If execution fails inside the database task (including `queryTimeout` expiration, `SQLException`, `MaxRowsExceededException`, `DuplicateColumnLabelException`, or `rawCall` call-syntax checks such as `UnnamedReturnValueException`, unclosed `{`, or IN/OUT mismatches), the end timestamp is captured when the failure callback runs, so the reported `KO` latency reflects how long the task waited before failing (for `rawCall` syntax checks, this includes executor queue wait even though no connection is taken). When a check fails or throws, the end timestamp was already captured when the rows arrived from the database.
+- **Session validation crash**: If resolving Gatling EL fails or a table/column/procedure name violates `SqlIdentifier`, no database task is submitted. The action logs a request crash and reports `KO` with identical start and end timestamps (zero database duration). (By contrast, `rawCall` call-syntax checks run inside the timed task and produce a timed `KO`.)
 
 ## Why pool queueing affects reported latency
 
