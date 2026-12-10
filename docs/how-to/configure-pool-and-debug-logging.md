@@ -51,7 +51,7 @@ val dbConf = DB.hikariConfig(cfg)
 
 ## Enable `DEBUG` logging to inspect raw SQL errors
 
-Gatling stats and HTML reports record only structured, value-free error messages (such as `SQLException [SQLState=23505, code=0]`) so feeder values do not leak into shared artifacts.
+Gatling stats and HTML reports record only structured, value-free error messages (such as `java.sql.SQLException [SQLState=23505, code=0]`) so feeder values do not leak into shared artifacts.
 
 To see the full raw driver exception, SQL message, and stack trace while debugging locally, add the `ActionBase` logger at `DEBUG` in `src/test/resources/logback.xml`:
 

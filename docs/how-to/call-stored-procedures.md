@@ -28,7 +28,7 @@ jdbc("register audit event")
     .params(mapOf("userId" to "#{userId}", "eventType" to "LOGIN"))
 ```
 
-If the procedure takes no parameters, pass empty `.params()`.
+If the procedure takes no parameters, pass empty `.params()` in Scala, `.params(Map.of())` in Java, or `.params(emptyMap())` in Kotlin.
 
 ## Capture OUT parameters into the Gatling session
 
@@ -94,4 +94,4 @@ val callAndVerify =
 
 - **Schema-qualified procedures**: Names up to 3 dot-separated segments (such as `my_schema.allocate_order`) pass `SqlIdentifier` validation. Avoid `{`, `}`, or NUL characters in procedure names.
 - **No check DSL on `call`**: `DBCallActionBuilder` does not accept `.check(...)`; validate returned OUT values in a subsequent `.exec(...)` block or query step.
-- **Update counts**: `call(...)` does not surface `executeUpdate` row counts; use `insertInto`, `batch`, or `JDBCClient.executeUpdate` if you need update counts.
+- **Update counts**: `call(...)` does not surface `executeUpdate` row counts; use `JDBCClient.executeUpdate` or `JDBCClient.batch` if you need update counts.
