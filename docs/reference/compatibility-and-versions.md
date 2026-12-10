@@ -28,6 +28,12 @@ Verified build, dependency, and compatibility baseline from `build.sbt`, `projec
 
 ## Documented behavior changes by release
 
+### Next release (after 1.7.0)
+
+- **`rawCall`**: `jdbc(name).rawCall(text)` in Scala, Java and Kotlin executes a call written by the user, including the JDBC escape forms `{call f(…)}` and `{ {r} = call f(…) }`; `{name}` placeholders are bound by name. On PostgreSQL this is how a function with OUT parameters is called.
+- **Ordered Java call chain**: `call(...).param(name, value)` and `.outParam(name, type)`; the Java overloads `params(Map)` and `outParams(Map)` of `call` are deprecated, because `Map.of` keeps no order. Builds that fail on deprecation warnings (`-Werror`) need the new methods.
+- **`call` with OUT parameters only**: the generated text no longer starts the argument list with a comma (`CALL p (o =>{o})` instead of `CALL p (, o =>{o})`, which PostgreSQL rejected).
+
 ### Since 1.5.0
 
 - **Literal `"NULL"` string binding (#93)**: `SQL.withParamsMap` maps the four-character string `"NULL"` to `StrParam("NULL")`, not `NullParam`. SQL `NULL` is produced only by JVM `null` (Java/Kotlin maps) or explicit `NullParam` (Scala `SQL.withParams` / `withParamsMap`).

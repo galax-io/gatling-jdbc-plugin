@@ -33,6 +33,7 @@ Created by `jdbc(name: Expression[String])`.
 | `insertInto` | `def insertInto(tableName: Expression[String], columns: Columns): DBInsertActionValuesStep` | `DBInsertActionValuesStep` | Standalone insert action. |
 | `rawSql` | `def rawSql(queryString: Expression[String]): RawSqlActionBuilder` | `RawSqlActionBuilder` | Executes free-form SQL via `Statement.execute`. |
 | `call` | `def call(procedureName: Expression[String]): DBCallActionParamsStep` | `DBCallActionParamsStep` | Stored procedure call (`CallableStatement`). |
+| `rawCall` | `def rawCall(text: Expression[String]): RawCallActionBuilder` | `RawCallActionBuilder` | Call with your own text, JDBC escape forms included (`CallableStatement`). |
 | `batch` | `def batch(actions: BatchAction*): BatchActionBuilder` | `BatchActionBuilder` | Executes `BatchAction` items in one transaction. |
 
 ## Query actions (`QueryActionParamsStep`, `QueryActionBuilder`)
@@ -113,6 +114,8 @@ jdbc("create table")
 - **Generated SQL**:
   - Without `outParams`: `CALL <procedureName> ({in1},{in2},...)`
   - With `outParams`: `CALL <procedureName> ({in1},{in2},..., out1 =>{out1}, ...)`
+  - With `outParams` and no IN parameters: `CALL <procedureName> (out1 =>{out1}, ...)`
+  - On PostgreSQL, list `outParams` in the order the procedure declares them: the driver hands the values out by position.
 - **Session output**: Each OUT parameter value returned by `CallableStatement.getObject` is stored in the Gatling `Session` under its parameter name (accessible via `#{outParamName}`).
 - **Errors**:
   - `procedureName` failing `SqlIdentifier.validate` triggers KO before SQL assembly.
@@ -125,6 +128,30 @@ jdbc("call procedure")
   .call("my_procedure")
   .params("inParam" -> "#{value}")
   .outParams("outResult" -> java.sql.Types.INTEGER)
+```
+
+## Call actions with your own text (`RawCallActionBuilder`)
+
+`jdbc(name).rawCall(text)` sends the whole text of the call you write, the way `rawSql` sends a statement.
+
+- **Forms**: `{call f({a}, {o})}` and `{ {r} = call f({a}) }` keep their outer braces (the JDBC escape forms; `r` names the return value); a plain `CALL p({a}, {b})` is read as written. Each `{name}` becomes `?`.
+- **`params`**: `def params(ps: (String, Expression[Any])*): RawCallActionBuilder` — IN values bound by placeholder name; replaces earlier values.
+- **`outParams`**: `def outParams(ps: (String, Int)*): RawCallActionBuilder` — OUT parameters bound by placeholder name, typed by `java.sql.Types` constants; replaces earlier ones. Each value is stored in the Gatling `Session` under its name.
+- Both are optional; the text sets the positions, so the order of the pairs does not matter.
+- **Errors** (KO before a connection is taken):
+  - the text starts with `{? = call` (`UnnamedReturnValueException`, the message is in the report);
+  - a placeholder is bound by neither `params` nor `outParams`, or has no closing `}`;
+  - an IN or OUT name is not in the text;
+  - a name is both IN and OUT (INOUT is not supported).
+- **Gatling EL** in `text` becomes part of the SQL, as in `rawSql`; pass data through `{name}` and `params`.
+
+**Example:**
+
+```scala
+jdbc("function with OUT parameters")
+  .rawCall("{call compute_totals({customerId}, {total}, {currency})}")
+  .params("customerId" -> "#{customerId}")
+  .outParams("total" -> java.sql.Types.NUMERIC, "currency" -> java.sql.Types.VARCHAR)
 ```
 
 ## Batch actions (`BatchAction`, `BatchActionBuilder`)

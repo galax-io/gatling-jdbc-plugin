@@ -6,14 +6,14 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 [![Scala Steward badge](https://img.shields.io/badge/Scala_Steward-helping-blue.svg?style=flat&logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAQCAMAAAARSr4IAAAAVFBMVEUAAACHjojlOy5NWlrKzcYRKjGFjIbp293YycuLa3pYY2LSqql4f3pCUFTgSjNodYRmcXUsPD/NTTbjRS+2jomhgnzNc223cGvZS0HaSD0XLjbaSjElhIr+AAAAAXRSTlMAQObYZgAAAHlJREFUCNdNyosOwyAIhWHAQS1Vt7a77/3fcxxdmv0xwmckutAR1nkm4ggbyEcg/wWmlGLDAA3oL50xi6fk5ffZ3E2E3QfZDCcCN2YtbEWZt+Drc6u6rlqv7Uk0LdKqqr5rk2UCRXOk0vmQKGfc94nOJyQjouF9H/wCc9gECEYfONoAAAAASUVORK5CYII=)](https://scala-steward.org)
 
-JDBC protocol plugin for [Gatling](https://gatling.io/) load testing. Execute parameterized SQL queries, inserts, updates, atomic batches, raw SQL, and stored procedures against any JDBC-compatible database with HikariCP connection pooling, a dedicated blocking thread pool, and result checks across Scala, Java, and Kotlin.
+JDBC protocol plugin for [Gatling](https://gatling.io/) load testing. Execute parameterized SQL queries, inserts, updates, atomic batches, raw SQL, and stored procedures and functions against any JDBC-compatible database with HikariCP connection pooling, a dedicated blocking thread pool, and result checks across Scala, Java, and Kotlin.
 
 ## Documentation
 
 Full documentation lives in [docs/](docs/README.md) following the Diátaxis structure:
 
 - **[Tutorials](docs/tutorials/README.md)** — Guided, step-by-step lessons to run your first JDBC load test in Scala, Java, or Kotlin.
-- **[How-to Guides](docs/how-to/README.md)** — Goal-oriented recipes for parameterized queries, result checks, atomic batches, stored procedures, pool tuning, and debug logging.
+- **[How-to Guides](docs/how-to/README.md)** — Goal-oriented recipes for parameterized queries, result checks, atomic batches, stored procedures and functions, pool tuning, and debug logging.
 - **[Reference](docs/reference/README.md)** — Complete API signatures, pool configuration defaults, check and result-mapping contracts, diagnostics, and release behavior changes.
 - **[Explanation](docs/explanation/README.md)** — Architectural overview, what JDBC response time measures, and the rationale behind pooling, transaction, and safety constraints.
 
