@@ -24,7 +24,7 @@ Full documentation lives in [docs/](docs/README.md) following the Diátaxis stru
 | `1.x` (`main`) | `3.13.5` (`3.13.x`) | `2.13.18` (`2.13`) | `17+` | `7.1.0` |
 | `0.20.x` | `3.13.x` | `2.13` | `17+` | — |
 
-> **Branch strategy:** `main` targets Gatling `3.13.x` and is built on JDK 17+ (`sbt` `2.0.12`, MiMa binary-compatibility baseline `1.5.0`). See [Compatibility, Dependencies, and Behavior Changes Reference](docs/reference/compatibility-and-versions.md).
+> **Branch strategy:** `main` targets Gatling `3.13.x` and Java 17+. See [Compatibility, Dependencies, and Behavior Changes Reference](docs/reference/compatibility-and-versions.md).
 
 ## Installation
 
@@ -155,10 +155,10 @@ class JdbcSimulation : Simulation() {
 
 ## How JDBC Response Time Is Measured
 
-Each JDBC action starts the Gatling clock **after** session EL resolution and identifier validation succeed, right before dispatching work to `JDBCClient`, and captures the end timestamp inside the completion callback after the database call finishes and JDBC resources are closed:
+Each JDBC action starts the Gatling clock **after** session EL resolution and identifier validation succeed, right before dispatching work to the blocking database executor, and captures the end timestamp inside the completion callback after the database call finishes and JDBC resources are closed:
 
-- **Included**: `blockingPool` executor queue wait, HikariCP `getConnection` acquisition, placeholder interpolation and statement preparation, database execution, `ResultSet` reading/draining (`maxRows` enforcement and LOB detachment), and connection/statement cleanup.
-- **Excluded**: Gatling EL resolution (`#{...}`), `SqlIdentifier` validation, and `check(...)` predicate evaluation on materialized rows (`received` is recorded before `Check.check` runs).
+- **Included**: blocking thread-pool queue wait, HikariCP `getConnection` acquisition, placeholder interpolation and statement preparation, database execution, `ResultSet` reading/draining (`maxRows` enforcement and LOB detachment), and connection/statement cleanup.
+- **Excluded**: Gatling EL resolution (`#{...}`), SQL identifier validation, and `.check(...)` predicate evaluation on materialized rows (the end timestamp is recorded before checks run).
 
 See [About JDBC response time measurement](docs/explanation/response-time-measurement.md) for the full breakdown, including error and crash timing.
 

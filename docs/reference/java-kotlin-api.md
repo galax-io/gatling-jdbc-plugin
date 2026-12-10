@@ -1,6 +1,6 @@
 # Java and Kotlin API Reference
 
-Reference for `org.galaxio.gatling.javaapi.JdbcDsl`, `org.galaxio.gatling.javaapi.actions`, `org.galaxio.gatling.javaapi.check`, and `org.galaxio.gatling.javaapi.internal.Utils`.
+Reference for `org.galaxio.gatling.javaapi.JdbcDsl`, `org.galaxio.gatling.javaapi.actions`, and `org.galaxio.gatling.javaapi.check`.
 
 For protocol configuration, see [Protocol and Pool Configuration Reference](protocol.md). For checks and diagnostics, see [Checks, Results, and Diagnostics](checks-and-results.md).
 
@@ -129,12 +129,12 @@ Both are optional, and the order of the maps does not matter. The request fails 
 
 > **Note:** `BatchUpdateValuesStepAction` in the Java facade exposes only the safe `where(String)` and `where(String, Map<String, Object>)` overloads and `all()`; it has no `Expression<String>` overload.
 
-## Parameter type preservation (`Utils.getSeq`)
+## Parameter type preservation
 
-When converting `Map<String, Object>` arguments (`params`, `values`, `set`, `where`) for the Scala layer:
+When converting `Map<String, Object>` arguments (`params`, `values`, `set`, `where`) for JDBC binding:
 
-- `String` values are passed to `Expressions.toExpression((String) value, Object.class)` so Gatling EL (`#{...}`) resolves from the session while plain strings remain `String`.
-- Non-`String` values (`Integer`, `Long`, `Double`, `Boolean`, `UUID`, `LocalDateTime`, `null`, etc.) are wrapped with `Expressions.toStaticValueExpression(value)` so their runtime JVM type is preserved for JDBC binding (`SQL.withParamsMap`) instead of calling `.toString()`.
+- `String` values are evaluated for Gatling EL (`#{...}`) against the session while plain strings remain `String`.
+- Non-`String` values (`Integer`, `Long`, `Double`, `Boolean`, `UUID`, `LocalDateTime`, `null`, etc.) preserve their runtime JVM type for typed JDBC binding instead of calling `.toString()`.
 
 ## `simpleCheckType` enum (`org.galaxio.gatling.javaapi.check.simpleCheckType`)
 
