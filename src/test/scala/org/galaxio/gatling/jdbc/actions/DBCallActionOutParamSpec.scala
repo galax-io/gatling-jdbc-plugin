@@ -8,6 +8,7 @@ import org.scalatest.matchers.should.Matchers
 
 import java.sql.Types
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import scala.collection.immutable.Map
 import scala.concurrent.Future
 import scala.util.{Success, Try}
@@ -39,6 +40,40 @@ class DBCallActionOutParamSpec extends AnyFlatSpec with Matchers with JdbcAction
 
   private def buildTestContext(outResults: Map[String, Any]): TestContext =
     buildTestContextWithClient(stubClientWith(outResults), config)
+
+  /** A JDBCClient that records the CALL text the action hands to `call` and answers with no OUT values. */
+  private def recordingClient(texts: AtomicReference[String]): JDBCClient =
+    new JDBCClient(H2.dataSource("out_param_text", 1), Executors.newFixedThreadPool(1)) {
+      override def call[U](sqlCall: String, params: Seq[(String, db.ParamVal)], outParams: Seq[(String, Int)])(
+          consumer: Try[Map[String, Any]] => U,
+      ): Future[U] = {
+        texts.set(sqlCall)
+        Future.successful(consumer(Success(Map.empty)))
+      }
+    }
+
+  private def callText(inParams: Seq[String], outParams: Seq[(String, Int)]): String = {
+    val text    = new AtomicReference[String]()
+    val tc      = buildTestContextWithClient(recordingClient(text), config)
+    val capture = new CaptureAction()
+
+    try {
+      DBCallAction(
+        requestName = _ => io.gatling.commons.validation.Success("call-text"),
+        procedureName = _ => io.gatling.commons.validation.Success("P"),
+        next = capture,
+        ctx = tc.ctx,
+        sessionParams =
+          inParams.map(name => name -> ((_: io.gatling.core.session.Session) => io.gatling.commons.validation.Success(1: Any))),
+        outParams = outParams,
+      ).execute(freshSession())
+
+      capture.awaitCapture() shouldBe true
+      text.get()
+    } finally {
+      tc.close()
+    }
+  }
 
   // ─── tests ───────────────────────────────────────────────────────────────────
 
@@ -121,5 +156,15 @@ class DBCallActionOutParamSpec extends AnyFlatSpec with Matchers with JdbcAction
     } finally {
       tc.close()
     }
+  }
+
+  it should "write no comma before the OUT parameters when there are no IN parameters" in {
+    callText(Seq.empty, Seq("o" -> Types.INTEGER)) shouldBe "CALL P (o =>{o})"
+  }
+
+  it should "keep the text of a call with IN and OUT parameters, and of a call with IN parameters only" in {
+    callText(Seq("a"), Seq("o" -> Types.INTEGER)) shouldBe "CALL P ({a}, o =>{o})"
+    callText(Seq("a", "b"), Seq.empty) shouldBe "CALL P ({a},{b})"
+    callText(Seq.empty, Seq.empty) shouldBe "CALL P ()"
   }
 }

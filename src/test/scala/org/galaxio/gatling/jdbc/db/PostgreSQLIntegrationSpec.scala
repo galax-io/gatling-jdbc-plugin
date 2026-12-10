@@ -1,18 +1,24 @@
 package org.galaxio.gatling.jdbc.db
 
 import com.zaxxer.hikari.{HikariConfig, HikariDataSource}
+import io.gatling.commons.validation.Success
+import io.gatling.core.action.builder.ActionBuilder
+import io.gatling.core.session.{Expression, Session}
+import org.galaxio.gatling.jdbc.actions.JdbcActionSpecFixture
+import org.galaxio.gatling.jdbc.actions.actions.DBBaseAction
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.TryValues.convertTryToSuccessOrFailure
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.scalatest.matchers.should.Matchers
 import org.testcontainers.containers.PostgreSQLContainer
 
+import java.sql.Types
 import java.util.concurrent.Executors
 import scala.concurrent.{Await, Future}
 import scala.concurrent.duration.DurationInt
 import scala.util.Failure
 
-class PostgreSQLIntegrationSpec extends AsyncFlatSpec with Matchers with BeforeAndAfterAll {
+class PostgreSQLIntegrationSpec extends AsyncFlatSpec with Matchers with BeforeAndAfterAll with JdbcActionSpecFixture {
 
   private val postgres: PostgreSQLContainer[_] = new PostgreSQLContainer("postgres:16-alpine")
   private var dataSource: HikariDataSource     = _
@@ -36,11 +42,53 @@ class PostgreSQLIntegrationSpec extends AsyncFlatSpec with Matchers with BeforeA
       },
       10.seconds,
     )
+
+    Seq(
+      "CREATE PROCEDURE out_proc(a int, OUT o int) LANGUAGE plpgsql AS $$ BEGIN o := a + 1; END $$",
+      "CREATE PROCEDURE only_out(OUT answer int) LANGUAGE plpgsql AS $$ BEGIN answer := 42; END $$",
+      "CREATE FUNCTION out_both(a int, b text, OUT doubled int, OUT label text) LANGUAGE plpgsql AS " +
+        "$$ BEGIN doubled := a * 2; label := 'label-' || b; END $$",
+      "CREATE FUNCTION out_only(OUT answer int, OUT note text) LANGUAGE plpgsql AS " +
+        "$$ BEGIN answer := 42; note := 'forty-two'; END $$",
+      "CREATE FUNCTION ret(a int) RETURNS int LANGUAGE sql AS $$ SELECT a + 100 $$",
+      "CREATE PROCEDURE ordered(a int, b int, OUT diff int, OUT mix int) LANGUAGE plpgsql AS " +
+        "$$ BEGIN diff := a - b; mix := 10 * a + b; END $$",
+      "CREATE TABLE in_only_log (a int, b text)",
+      "CREATE PROCEDURE in_only(a int, b text) LANGUAGE sql AS $$ INSERT INTO in_only_log VALUES (a, b) $$",
+    ).foreach { ddl =>
+      Await.result(client.executeRaw(ddl)(_.success.value), 10.seconds)
+    }
   }
 
   override def afterAll(): Unit = {
     client.close()
     postgres.stop()
+    super.afterAll()
+  }
+
+  private def literal(value: Any): Expression[Any] = _ => Success(value)
+
+  private def text(value: String): Expression[String] = _ => Success(value)
+
+  private def dsl(requestName: String): DBBaseAction = DBBaseAction(_ => Success(requestName))
+
+  /** Runs the action of `builder` on its own pool against the container and returns the session the next action receives. */
+  private def run(builder: ActionBuilder): Session = {
+    val cfg     = new HikariConfig()
+    cfg.setJdbcUrl(postgres.getJdbcUrl)
+    cfg.setUsername(postgres.getUsername)
+    cfg.setPassword(postgres.getPassword)
+    cfg.setMaximumPoolSize(2)
+    val tc      = buildTestContextWithClient(JDBCClient(new HikariDataSource(cfg), Executors.newFixedThreadPool(2)), config)
+    val capture = new CaptureAction()
+
+    try {
+      builder.build(tc.ctx, capture) ! freshSession()
+      capture.awaitCapture(30) shouldBe true
+      capture.capturedSession
+    } finally {
+      tc.close()
+    }
   }
 
   "JDBCClient" should "execute a raw DDL statement successfully" in {
@@ -283,5 +331,95 @@ class PostgreSQLIntegrationSpec extends AsyncFlatSpec with Matchers with BeforeA
           succeed
         }
       }
+  }
+
+  "call" should "return the OUT value of a procedure with IN and OUT parameters" in {
+    val session = run(dsl("call out_proc").call(text("out_proc")).params("a" -> literal(1)).outParams("o" -> Types.INTEGER))
+
+    session.isFailed shouldBe false
+    session.attributes("o") shouldBe 2
+  }
+
+  it should "call a procedure with OUT parameters only" in {
+    val session = run(dsl("call only_out").call(text("only_out")).params().outParams("answer" -> Types.INTEGER))
+
+    session.isFailed shouldBe false
+    session.attributes("answer") shouldBe 42
+  }
+
+  it should "keep calling a procedure with IN parameters only through CALL" in {
+    val session = run(dsl("call in_only").call(text("in_only")).params("a" -> literal(7), "b" -> literal("seven")))
+
+    session.isFailed shouldBe false
+    client.executeSelect("SELECT a, b FROM in_only_log WHERE a = {a}", Seq("a" -> IntParam(7))) { result =>
+      result.success.value.map(row => row("b")) shouldBe List("seven")
+    }
+  }
+
+  "rawCall" should "return the OUT values of a function with IN and OUT parameters" in {
+    val session = run(
+      dsl("rawCall out_both")
+        .rawCall(text("{call out_both({a}, {b}, {doubled}, {label})}"))
+        .params("a" -> literal(21), "b" -> literal("x"))
+        .outParams("doubled" -> Types.INTEGER, "label" -> Types.VARCHAR),
+    )
+
+    session.isFailed shouldBe false
+    session.attributes("doubled") shouldBe 42
+    session.attributes("label") shouldBe "label-x"
+  }
+
+  it should "return the OUT values of a function with OUT parameters only" in {
+    val session = run(
+      dsl("rawCall out_only")
+        .rawCall(text("{call out_only({answer}, {note})}"))
+        .outParams("answer" -> Types.INTEGER, "note" -> Types.VARCHAR),
+    )
+
+    session.isFailed shouldBe false
+    session.attributes("answer") shouldBe 42
+    session.attributes("note") shouldBe "forty-two"
+  }
+
+  it should "return the value of a function under the name given to it" in {
+    val session = run(
+      dsl("rawCall ret")
+        .rawCall(text("{ {r} = call ret({a}) }"))
+        .params("a" -> literal(5))
+        .outParams("r" -> Types.INTEGER),
+    )
+
+    session.isFailed shouldBe false
+    session.attributes("r") shouldBe 105
+  }
+
+  it should "return the same OUT values through the Java facade with Map.of" in {
+    val session = run(
+      new org.galaxio.gatling.javaapi.actions.DBBaseAction(dsl("rawCall out_both facade"))
+        .rawCall("{call out_both({a}, {b}, {doubled}, {label})}")
+        .params(java.util.Map.of[String, Object]("a", Int.box(21), "b", "x"))
+        .outParams(java.util.Map.of[String, Integer]("doubled", Types.INTEGER, "label", Types.VARCHAR))
+        .asScala(),
+    )
+
+    session.isFailed shouldBe false
+    session.attributes("doubled") shouldBe 42
+    session.attributes("label") shouldBe "label-x"
+  }
+
+  "the chain of the Java call" should "bind the IN and OUT parameters in the order of the chain" in {
+    val session = run(
+      new org.galaxio.gatling.javaapi.actions.DBBaseAction(dsl("call ordered"))
+        .call("ordered")
+        .param("a", 5)
+        .param("b", 2)
+        .outParam("diff", Types.INTEGER)
+        .outParam("mix", Types.INTEGER)
+        .asScala(),
+    )
+
+    session.isFailed shouldBe false
+    session.attributes("diff") shouldBe 3
+    session.attributes("mix") shouldBe 52
   }
 }

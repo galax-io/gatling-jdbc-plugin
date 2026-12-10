@@ -22,3 +22,11 @@ final class DuplicateColumnLabelException(val duplicatedLabels: Seq[String]) ext
       s"Duplicate ResultSet column label(s): ${duplicatedLabels.mkString(", ")}. " +
         "A duplicate label would silently overwrite a value; alias each column uniquely (SELECT col AS unique_name).",
     )
+
+/** Thrown when the text of a `rawCall` opens with `{? = call …}`. The return value has no name, so it could not be read, and
+  * the positions of the placeholders after it would not match the ones the call is written with. The message holds no data, so
+  * it is safe to surface in the KO report (carries [[SafeDiagnosticMessage]]).
+  */
+private[jdbc] final class UnnamedReturnValueException extends IllegalArgumentException(
+      "The return value of a call needs a name: write { {name} = call … } instead of {? = call …}, and declare it in outParams",
+    ) with SafeDiagnosticMessage

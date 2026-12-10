@@ -2,9 +2,12 @@ package org.galaxio.gatling.jdbc.db
 
 import com.zaxxer.hikari.HikariDataSource
 import JDBCClient.Interpolator
+import JDBCClient.Interpolator.InterpolatorCtx
+import JDBCClient.RawCallText
 import statements._
 
 import java.sql.{CallableStatement, Connection, PreparedStatement, ResultSet, Statement}
+import java.util.regex.Pattern
 import java.util.concurrent.{ExecutorService, TimeUnit}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.{Duration, FiniteDuration}
@@ -77,6 +80,41 @@ object JDBCClient {
     }
   }
 
+  /** Reads the text of a `rawCall`: the JDBC escape forms `{call …}` and `{ {name} = call … }` keep their outer brace, the rest
+    * is read by [[Interpolator.interpolate]] as written.
+    */
+  private[db] object RawCallText {
+
+    /** The start of an escape form: after blanks and comments, an opening brace that is followed by `call`, or by a
+      * placeholder, `=` and `call`. Group 1 is a bare `?` in place of the placeholder.
+      */
+    private val EscapeForm = Pattern.compile(
+      """(?:\s++|--[^\r\n]*+|/\*.*?\*/)*+\{(?=\s*(?:(?:(\?)|\{[^}]*\})\s*=\s*)?call\s)""",
+      Pattern.CASE_INSENSITIVE | Pattern.DOTALL,
+    )
+
+    def parse(text: String): InterpolatorCtx = {
+      val form = EscapeForm.matcher(text)
+      if (form.lookingAt()) {
+        if (form.group(1) != null) throw new UnnamedReturnValueException
+        val rest = Interpolator.interpolate(text.substring(form.end))
+        rest.copy(queryString = text.substring(0, form.end) + rest.queryString)
+      } else Interpolator.interpolate(text)
+    }
+
+    /** Every placeholder is bound and every OUT parameter is in the text, otherwise the call is refused before it takes a
+      * connection.
+      */
+    def requireNamesMatch(parsed: InterpolatorCtx, inParams: Seq[String], outParams: Seq[String]): Unit = {
+      parsed.m.keys.toSeq.sorted.find(name => !inParams.contains(name) && !outParams.contains(name)).foreach { name =>
+        throw new IllegalArgumentException(s"SQL placeholder '$name' has no corresponding parameter binding")
+      }
+      val missing = outParams.filterNot(parsed.m.contains)
+      if (missing.nonEmpty)
+        throw new IllegalArgumentException(s"OUT parameter(s) not found in SQL placeholders: ${missing.mkString(", ")}")
+    }
+  }
+
   /** Auto-commit is a hard requirement (#88): Hikari rolls back dirty connections on checkin and connections are never pinned
     * to a virtual user, so a cross-action transaction can never commit — autoCommit=false only produces OK reports for writes
     * that silently vanish.
@@ -139,13 +177,13 @@ class JDBCClient(pool: HikariDataSource, val blockingPool: ExecutorService, quer
     }
 
   private def withCallableStatement[T](
-      sql: String,
+      interpolate: => InterpolatorCtx,
       inParams: Map[String, ParamVal],
       outParams: Map[String, Int],
   )(op: (Using.Manager, CallableStatement) => T): Try[T] = {
     Using.Manager { use =>
       val conn            = use(pool.getConnection())
-      val interpolatedCtx = Interpolator.interpolate(sql)
+      val interpolatedCtx = interpolate
       val stmt            = use(conn.prepareCall(s"${interpolatedCtx.queryString}"))
       queryTimeoutSeconds.foreach(stmt.setQueryTimeout)
       stmt.setParams(interpolatedCtx, inParams, outParams)
@@ -278,7 +316,7 @@ class JDBCClient(pool: HikariDataSource, val blockingPool: ExecutorService, quer
   def call[U](sqlCall: String, params: Seq[(String, ParamVal)], outParams: Seq[(String, Int)])(
       consumer: Try[Map[String, Any]] => U,
   ): Future[U] = Future {
-    val result = withCallableStatement(sqlCall, params.toMap, outParams.toMap) { (_, stmt) =>
+    val result = withCallableStatement(Interpolator.interpolate(sqlCall), params.toMap, outParams.toMap) { (_, stmt) =>
       stmt.executeUpdate()
       if (outParams.isEmpty) {
         Map.empty[String, Any]
@@ -296,6 +334,36 @@ class JDBCClient(pool: HikariDataSource, val blockingPool: ExecutorService, quer
         }
       }
     }
+    consumer(result)
+  }
+
+  /** Executes a call written as a whole by the user and returns its OUT parameter values (BCKLG-535).
+    *
+    * `text` may be a JDBC escape form, `{call f({a}, {o})}` or `{ {r} = call f({a}) }`, or a plain `CALL`; the positions of the
+    * placeholders come from one reading of the text and serve the binding, the registration and the reading of the OUT
+    * parameters alike. The text and the names are checked before a connection is taken, and a refusal reaches `consumer` like
+    * any other failure.
+    *
+    * @param text
+    *   the text of the call, with named placeholders `{name}`
+    * @param params
+    *   IN parameter bindings
+    * @param outParams
+    *   OUT parameter declarations: name → java.sql.Types constant
+    * @param consumer
+    *   a callback that will be called synchronously on the same thread the SQL call ran on to receive the result
+    */
+  private[jdbc] def rawCall[U](text: String, params: Seq[(String, ParamVal)], outParams: Seq[(String, Int)])(
+      consumer: Try[Map[String, Any]] => U,
+  ): Future[U] = Future {
+    val result = for {
+      parsed <- Try(RawCallText.parse(text))
+      _      <- Try(RawCallText.requireNamesMatch(parsed, params.map(_._1), outParams.map(_._1)))
+      out    <- withCallableStatement(parsed, params.toMap, outParams.toMap) { (_, stmt) =>
+                  stmt.executeUpdate()
+                  stmt.getOutParams(parsed.m.view.filterKeys(name => outParams.exists(_._1 == name)).toMap)
+                }
+    } yield out
     consumer(result)
   }
 
