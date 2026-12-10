@@ -38,17 +38,6 @@ jdbc("provision and update user").batch(
         .values(mapOf("id" to "#{userId}", "name" to "#{userName}", "status" to "NEW")),
     update("users")
         .set(mapOf("status" to "ACTIVE"))
-        .where("id" to "#{userId}") // wait: see correct where syntax below
-)
-```
-
-Wait—let's make sure that Kotlin snippet uses exact valid syntax! Notice I caught myself drafting a comment in code. Let's write clean, exact Kotlin:
-```kotlin
-jdbc("provision and update user").batch(
-    insertInto("users", "id", "name", "status")
-        .values(mapOf("id" to "#{userId}", "name" to "#{userName}", "status" to "NEW")),
-    update("users")
-        .set(mapOf("status" to "ACTIVE"))
         .where("id = {targetId}", mapOf("targetId" to "#{userId}"))
 )
 ```

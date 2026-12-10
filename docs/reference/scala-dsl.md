@@ -190,4 +190,4 @@ jdbc("batch users").batch(
 
 - Named placeholders `{name}` outside single-quoted string literals `'...'`, double-quoted identifiers `"..."`, line comments `-- ...`, and block comments `/* ... */` are replaced with ` ?` and indexed left-to-right (1-based).
 - Repeated `{name}` placeholders bind all occurrences to the same parameter value.
-- An unbound `{name}` placeholder throws `IllegalArgumentException` at execution time before the SQL statement runs.
+- An unbound `{name}` placeholder throws `IllegalArgumentException` at execution time before the SQL statement runs when at least one parameter is provided.
