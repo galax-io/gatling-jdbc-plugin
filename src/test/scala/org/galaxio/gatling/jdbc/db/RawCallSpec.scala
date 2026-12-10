@@ -57,6 +57,8 @@ class RawCallSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcAc
       ("{call f('{x}', {a})}", "{call f('{x}',  ?)}", Map("a" -> 1)),
       ("CALL p({a}, {b})", "CALL p( ?,  ?)", Map("a" -> 1, "b" -> 2)),
       ("{res} = CALL f({a})", " ? = CALL f( ?)", Map("res" -> 1, "a" -> 2)),
+      // `{call` further into the text opens no escape form: the literal stays a literal
+      ("SELECT f('{call ', {a})", "SELECT f('{call ',  ?)", Map("a" -> 1)),
     )
 
     forms.foreach { case (written, forDriver, positions) =>
@@ -76,6 +78,7 @@ class RawCallSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcAc
         result.isSuccess shouldBe true
         val recorded = source.recordedCalls.loneElement
         recorded.sql shouldBe forDriver
+        recorded.executions.get shouldBe 1
         recorded.bound shouldBe inNames.map(name => positions(name) -> positions(name) * 10).toMap
         recorded.registered shouldBe outNames.map(name => positions(name) -> sqlTypeOf(name)).toMap
         result.get shouldBe outNames.map(name => name -> positions(name)).toMap

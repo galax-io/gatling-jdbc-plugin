@@ -92,6 +92,14 @@ class CallFacadeSpec extends AnyFlatSpec with Matchers with LoneElement with Jdb
     scala.outParams shouldBe Seq("o" -> Types.INTEGER)
   }
 
+  it should "read the Gatling EL of the text from the session" in {
+    val session = freshSession(attributes = Map("function" -> "ABS"))
+
+    val scala = rawScalaOf(rawCall("{call #{function}({a})}"))
+
+    scala.text(session).toOption.get shouldBe "{call ABS({a})}"
+  }
+
   it should "replace the IN values and the OUT parameters on a repeated call" in {
     val session = freshSession()
     val builder = rawCall("{call f({a}, {b}, {o}, {p})}")

@@ -12,7 +12,7 @@ import org.scalatest.flatspec.AsyncFlatSpec
 import org.scalatest.matchers.should.Matchers
 import org.testcontainers.containers.PostgreSQLContainer
 
-import java.sql.Types
+import java.sql.{SQLException, Types}
 import java.util.concurrent.Executors
 import scala.concurrent.{Await, Future}
 import scala.concurrent.duration.DurationInt
@@ -405,6 +405,34 @@ class PostgreSQLIntegrationSpec extends AsyncFlatSpec with Matchers with BeforeA
     session.isFailed shouldBe false
     session.attributes("doubled") shouldBe 42
     session.attributes("label") shouldBe "label-x"
+  }
+
+  it should "execute a call that has no OUT parameters" in {
+    val session = run(
+      dsl("rawCall in_only")
+        .rawCall(text("CALL in_only({a}, {b})"))
+        .params("a" -> literal(8), "b" -> literal("eight")),
+    )
+
+    session.isFailed shouldBe false
+    client.executeSelect("SELECT a, b FROM in_only_log WHERE a = {a}", Seq("a" -> IntParam(8))) { result =>
+      result.success.value.map(row => row("b")) shouldBe List("eight")
+    }
+  }
+
+  it should "stop a call that runs longer than the query timeout" in {
+    val cfg    = new HikariConfig()
+    cfg.setJdbcUrl(postgres.getJdbcUrl)
+    cfg.setUsername(postgres.getUsername)
+    cfg.setPassword(postgres.getPassword)
+    cfg.setMaximumPoolSize(1)
+    val timed  = JDBCClient(new HikariDataSource(cfg), Executors.newFixedThreadPool(1), Some(1.second))
+    val result = timed.rawCall("{call pg_sleep(5)}", Seq.empty, Seq.empty)(identity)
+
+    result.map { outcome =>
+      outcome.failure.exception shouldBe a[SQLException]
+      outcome.failure.exception.asInstanceOf[SQLException].getSQLState shouldBe "57014" // query_canceled
+    }.andThen { case _ => timed.close() }
   }
 
   "the chain of the Java call" should "bind the IN and OUT parameters in the order of the chain" in {
