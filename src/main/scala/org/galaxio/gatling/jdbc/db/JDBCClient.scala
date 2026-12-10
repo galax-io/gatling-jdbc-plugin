@@ -93,25 +93,33 @@ object JDBCClient {
       Pattern.CASE_INSENSITIVE | Pattern.DOTALL,
     )
 
+    /** A placeholder left open at the end of the text is refused: the reader would drop the rest of the text. */
     def parse(text: String): InterpolatorCtx = {
-      val form = EscapeForm.matcher(text)
-      if (form.lookingAt()) {
-        if (form.group(1) != null) throw new UnnamedReturnValueException
-        val rest = Interpolator.interpolate(text.substring(form.end))
-        rest.copy(queryString = text.substring(0, form.end) + rest.queryString)
-      } else Interpolator.interpolate(text)
+      val form   = EscapeForm.matcher(text)
+      val parsed =
+        if (form.lookingAt()) {
+          if (form.group(1) != null) throw new UnnamedReturnValueException
+          val rest = Interpolator.interpolate(text.substring(form.end))
+          rest.copy(queryString = text.substring(0, form.end) + rest.queryString)
+        } else Interpolator.interpolate(text)
+      if (parsed.inCurlyBraces)
+        throw new IllegalArgumentException(s"SQL placeholder '${parsed.paramName}' is not closed by '}'")
+      parsed
     }
 
-    /** Every placeholder is bound and every OUT parameter is in the text, otherwise the call is refused before it takes a
-      * connection.
+    /** Every placeholder is bound, every IN and OUT parameter is in the text, and no name is both IN and OUT, otherwise the
+      * call is refused before it takes a connection.
       */
     def requireNamesMatch(parsed: InterpolatorCtx, inParams: Seq[String], outParams: Seq[String]): Unit = {
+      def refuse(what: String, names: Seq[String]): Unit =
+        if (names.nonEmpty) throw new IllegalArgumentException(s"$what: ${names.distinct.mkString(", ")}")
+
       parsed.m.keys.toSeq.sorted.find(name => !inParams.contains(name) && !outParams.contains(name)).foreach { name =>
         throw new IllegalArgumentException(s"SQL placeholder '$name' has no corresponding parameter binding")
       }
-      val missing = outParams.filterNot(parsed.m.contains)
-      if (missing.nonEmpty)
-        throw new IllegalArgumentException(s"OUT parameter(s) not found in SQL placeholders: ${missing.mkString(", ")}")
+      refuse("Parameter(s) declared both IN and OUT, which a call does not support", inParams.filter(outParams.contains))
+      refuse("IN parameter(s) not found in SQL placeholders", inParams.filterNot(parsed.m.contains))
+      refuse("OUT parameter(s) not found in SQL placeholders", outParams.filterNot(parsed.m.contains))
     }
   }
 

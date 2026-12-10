@@ -28,9 +28,10 @@ object actions {
       * follow the order of the text, and both may be left out. The value of each OUT parameter is stored in the session under
       * its name.
       *
-      * A text with a placeholder bound by neither, or with an OUT name that is not in it, fails the request before the database
-      * is reached. Write every value as `{name}` and bind it: a bare `?` is not searched for and shifts the positions, and
-      * Gatling EL (`#{…}`) in the text becomes part of the SQL, as in [[rawSql]].
+      * The request fails before the database is reached when a placeholder is bound by neither or left without its closing
+      * brace, when an IN or OUT name is not in the text, or when a name is both IN and OUT (INOUT is not supported). Write
+      * every value as `{name}` and bind it: a bare `?` is not searched for and shifts the positions, and Gatling EL (`#{…}`) in
+      * the text becomes part of the SQL, as in [[rawSql]].
       *
       * On PostgreSQL a function with OUT parameters is called by `{call …}`, a procedure by `CALL`; the order of the OUT
       * placeholders is the order in which the function or procedure declares them.

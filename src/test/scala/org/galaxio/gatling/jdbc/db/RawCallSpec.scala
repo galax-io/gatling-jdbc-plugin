@@ -139,6 +139,15 @@ class RawCallSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcAc
       ("{call f({a}, {b})}", Seq("a" -> IntParam(1)), Seq.empty, "'b'"),
       ("{call f({a})}", Seq.empty, Seq.empty, "'a'"),
       ("{call f({a})}", Seq("a" -> IntParam(1)), Seq("o" -> Types.INTEGER), "not found in SQL placeholders: o"),
+      ("CALL p({a}, {b", Seq("a" -> IntParam(1), "b" -> IntParam(2)), Seq.empty, "'b' is not closed"),
+      ("{call f({a}, {b)", Seq("a" -> IntParam(1), "b" -> IntParam(2)), Seq.empty, "'b)' is not closed"),
+      (
+        "{call f({a})}",
+        Seq("a" -> IntParam(1), "b" -> IntParam(2)),
+        Seq.empty,
+        "IN parameter(s) not found in SQL placeholders: b",
+      ),
+      ("{call f({x})}", Seq("x" -> IntParam(1)), Seq("x" -> Types.INTEGER), "both IN and OUT, which a call does not support: x"),
     )
 
     cases.foreach { case (written, params, outParams, named) =>

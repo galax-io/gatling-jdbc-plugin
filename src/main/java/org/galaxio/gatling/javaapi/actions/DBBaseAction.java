@@ -45,8 +45,9 @@ public final class DBBaseAction{
      * and {@code Map.of} is fine. Both may be left out; the value of each OUT parameter is stored
      * in the session under its name.
      *
-     * <p>A text with a placeholder bound by neither, or with an OUT name that is not in it, fails
-     * the request before the database is reached. Write every value as {@code {name}} and bind it:
+     * <p>The request fails before the database is reached when a placeholder is bound by neither or
+     * left without its closing brace, when an IN or OUT name is not in the text, or when a name is both
+     * IN and OUT (INOUT is not supported). Write every value as {@code {name}} and bind it:
      * a bare {@code ?} is not searched for and shifts the positions, and Gatling EL
      * ({@code #{...}}) in the text becomes part of the SQL, as in {@code rawSql}.
      *
