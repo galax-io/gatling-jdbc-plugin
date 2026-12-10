@@ -25,7 +25,7 @@ In Java/Kotlin, pass `java.time.Duration` values and finish with `.protocolBuild
 
 ## Guard against slow statements with `queryTimeout`
 
-- **To abort slow statements** across `query`, `queryP`, `insertInto`, `batch`, `call`, and `rawSql`, configure `.queryTimeout(...)`.
+- **To abort slow statements** across `query`, `queryP`, `insertInto`, `batch`, `call`, `rawCall`, and `rawSql`, configure `.queryTimeout(...)`.
 - **Sub-second timeouts**: Values greater than `Duration.Zero` and under `1` second are rounded up to `1` second by the plugin (JDBC `Statement.setQueryTimeout` takes integer seconds).
 - **To disable timeout**: Omit `.queryTimeout(...)` or pass `Duration.Zero`.
 

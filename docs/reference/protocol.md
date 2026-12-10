@@ -22,7 +22,7 @@ Reference for configuring the Gatling JDBC protocol (`org.galaxio.gatling.jdbc.p
 
 - **Parameters**: `cfg: com.zaxxer.hikari.HikariConfig`
 - **Defaults**: Sets `blockingPoolSize` to `cfg.getMaximumPoolSize` and `queryTimeout` to `None`.
-- **Errors**: Throws `IllegalArgumentException` at protocol component initialization (`JdbcProtocol.jdbcProtocolKey.newComponents`) if `cfg.isAutoCommit` is `false`.
+- **Errors**: Throws `IllegalArgumentException` at protocol initialization if `cfg.isAutoCommit` is `false`.
 
 **Example (Scala):**
 
@@ -102,13 +102,13 @@ JdbcProtocolBuilder dbConf = DB()
 
 ## Runtime components and startup checks
 
-When Gatling initializes `JdbcProtocol` (`JdbcProtocol.jdbcProtocolKey.newComponents`):
+When Gatling initializes `JdbcProtocol`:
 
-1. **Auto-commit guard**: Calls `JdbcProtocol.validateHikariConfig`. If `hikariConfig.isAutoCommit` is `false`, throws `IllegalArgumentException` before allocating the thread pool or `HikariDataSource`. `JDBCClient`'s primary constructor enforces the same guard.
+1. **Auto-commit guard**: If `hikariConfig.isAutoCommit` is `false`, throws `IllegalArgumentException` before allocating the thread pool or `HikariDataSource`.
 2. **Secret property warnings**: Logs a `WARN` on `org.galaxio.gatling.jdbc.protocol.JdbcProtocol` (naming property keys only, never values) if:
    - Any custom `dataSourceProperties` key contains (case-insensitive, `-` and `_` stripped) `password`, `secret`, `token`, `passphrase`, `credential`, or `apikey`.
    - The JDBC URL embeds credentials in authority userinfo (`//user:pass@`), query/property parameters (`?password=`, `&password=`, `;password=`), or Oracle thin syntax (`:user/pass@` or `/user/pass@`).
 3. **Credential redaction in `toString`**: `JdbcProtocolBuilderConnectionSettingsStep.toString` renders `password=*****` and masks URL-embedded credentials in `url=...`.
-4. **Lifecycle shutdown**: Registers `client.close()` on Gatling's `actorSystem.registerOnTermination`, which closes `HikariDataSource`, shuts down `blockingPool`, and awaits termination for up to `30` seconds.
+4. **Lifecycle shutdown**: On simulation termination, closes `HikariDataSource`, shuts down the blocking thread pool, and awaits termination for up to `30` seconds.
 
 See [Pool Transactions and Concurrency](../explanation/pool-transactions-and-concurrency.md) for the rationale behind `autoCommit=true` and `blockingPoolSize`.

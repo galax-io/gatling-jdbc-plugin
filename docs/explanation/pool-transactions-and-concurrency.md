@@ -13,13 +13,13 @@ Over a shared HikariCP pool in Gatling, that pattern cannot work:
 
 Leaving `autoCommit=false` allowed earlier versions to report `OK` for writes that HikariCP immediately rolled back on check-in — a silent data-loss bug. Rejecting `autoCommit=false` at protocol startup prevents false-positive runs while pointing to the two patterns that actually commit: `batch(...)` (one plugin-managed transaction per request) and a single `rawSql(...)` action containing the full `BEGIN; ...; COMMIT;` block.
 
-Inside `batch(...)` and `executeSelectDiscard(...)`, the plugin itself manages a scoped `TransactionScope` that temporarily sets `autoCommit=false`, executes, commits, and restores `autoCommit`. If a rollback fails after a primary error, JDBC semantics say restoring `autoCommit=true` would commit the partial transaction; instead, the plugin evicts the broken connection from HikariCP and attaches the cleanup error as suppressed onto the original exception so the root cause is never hidden.
+Inside `batch(...)` and no-check queries, the plugin itself manages a scoped transaction that temporarily sets `autoCommit=false`, executes, commits, and restores `autoCommit`. If a rollback fails after a primary error, JDBC semantics say restoring `autoCommit=true` would commit the partial transaction; instead, the plugin evicts the broken connection from HikariCP and attaches the cleanup error as suppressed onto the original exception so the root cause is never hidden.
 
 ## Why batch preserves order and groups only adjacent statements
 
 An earlier optimization grouped all batch items with the same SQL text across the entire `batch(...)` call, silently reordering interleaved statements. If a user wrote `insert A, update B, insert A`, reordering changed the database state the scenario intended to test.
 
-Since 1.3.0, `JDBCClient.batch` executes statements in the exact order declared (`contiguousSqlRuns`) and merges statements into a single `PreparedStatement.addBatch()` / `executeBatch()` group **only when they are adjacent** and share identical SQL text. Thus `A, B, A` executes as three groups, while `A, A, B` executes as two. The trade-off is predictable semantics: the plugin never alters execution order behind your back, while authors who want fewer round-trips can place identical statements next to each other when order permits.
+Since 1.3.0, `batch(...)` executes statements in the exact order declared and merges statements into a single `PreparedStatement.addBatch()` / `executeBatch()` group **only when they are adjacent** and share identical SQL text. Thus `A, B, A` executes as three groups, while `A, A, B` executes as two. The trade-off is predictable semantics: the plugin never alters execution order behind your back, while authors who want fewer round-trips can place identical statements next to each other when order permits.
 
 ## Why Java `QueryActionBuilder.check(...)` is immutable
 

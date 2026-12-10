@@ -23,18 +23,18 @@ Calling JDBC directly on Gatling's dispatcher threads would stall unrelated virt
 To isolate blocking I/O without unbounded thread growth, `JdbcProtocol` pairs two bounded resources:
 
 1. A `HikariDataSource` connection pool sizing active database connections (`maximumPoolSize`).
-2. A dedicated fixed daemon thread pool (`blockingPool`, sized by `blockingPoolSize`, defaulting to `maximumPoolSize`) through which `JDBCClient` runs every SQL operation inside a Scala `Future`.
+2. A dedicated fixed daemon thread pool (sized by `blockingPoolSize`, defaulting to `maximumPoolSize`) on which every SQL operation runs asynchronously inside a Scala `Future`.
 
-Virtual-user execution remains asynchronous from Gatling's perspective: an action submits work to `blockingPool` and returns immediately, resuming the virtual user via `next ! session` only when the database callback completes.
+Virtual-user execution remains asynchronous from Gatling's perspective: an action submits work to the blocking thread pool and returns immediately, resuming the virtual user only when the database callback completes.
 
 ## Layered DSL and shared execution core
 
 The plugin separates user-facing builders from database execution:
 
-- **Scala DSL (`org.galaxio.gatling.jdbc`)** and **Java/Kotlin facade (`org.galaxio.gatling.javaapi`)** provide language-idiomatic builders. Rather than reimplementing database logic in Java, the `javaapi` facade delegates to the Scala builders while preserving JVM parameter types (`Integer`, `Long`, `UUID`, `LocalDateTime`, `null`) through `Utils.getSeq`.
-- **Action layer (`ActionBase` and action classes)** resolves Gatling EL expressions from the virtual user's `Session`, validates SQL identifiers, starts the request clock, and handles `OK`/`KO` reporting and session continuation.
-- **Database layer (`JDBCClient` and helpers)** manages placeholder interpolation (`{name}` to `?`), statement preparation, `queryTimeout` configuration, transaction scoping for batches and discard drains, LOB detachment (`Blob`, `Clob`, `SQLXML`, `Array`) while the `ResultSet` is open, and deterministic resource closing via `Using.Manager`.
+- **Scala DSL (`org.galaxio.gatling.jdbc`)** and **Java/Kotlin facade (`org.galaxio.gatling.javaapi`)** provide language-idiomatic builders. Rather than reimplementing database logic in Java, the `javaapi` facade delegates to the Scala builders while preserving JVM parameter types (`Integer`, `Long`, `UUID`, `LocalDateTime`, `null`) instead of converting them to strings.
+- **Action layer** resolves Gatling EL expressions from the virtual user's `Session`, validates SQL identifiers, starts the request clock, and handles `OK`/`KO` reporting and session continuation.
+- **Database execution layer** manages placeholder interpolation (`{name}` to `?`), statement preparation, `queryTimeout` configuration, transaction scoping for batches and discard drains, LOB detachment (`Blob`, `Clob`, `SQLXML`, `Array`) while the `ResultSet` is open, and deterministic resource closing.
 
-Detaching LOB and array values inside `JDBCClient` before closing the `ResultSet` is deliberate: JDBC locators become invalid as soon as their statement or connection returns to HikariCP, whereas Gatling checks and downstream `.exec(...)` steps inspect session data after the database call has already completed and released its connection.
+Detaching LOB and array values before closing the `ResultSet` is deliberate: JDBC locators become invalid as soon as their statement or connection returns to HikariCP, whereas Gatling checks and downstream `.exec(...)` steps inspect session data after the database call has already completed and released its connection.
 
 For exact builder signatures and lifecycle settings, see the [Protocol and Pool Configuration Reference](../reference/protocol.md) and [Checks, Results, and Diagnostics Reference](../reference/checks-and-results.md).

@@ -69,7 +69,7 @@ object KtJdbcActions {
 }
 ```
 
-Notice that `mapOf("id" to 2)` preserves `2` as an `Integer` through `Utils.getSeq` so JDBC binds it with `setInt` rather than as text.
+Notice that `mapOf("id" to 2)` preserves `2` as an `Integer` so JDBC binds it with `setInt` rather than as text.
 
 ## 4. Wire the simulation
 
