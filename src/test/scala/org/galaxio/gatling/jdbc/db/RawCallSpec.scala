@@ -4,9 +4,10 @@ import com.zaxxer.hikari.HikariConfig
 import io.gatling.commons.stats.KO
 import io.gatling.commons.validation.Success
 import io.gatling.core.session.Expression
+import io.gatling.core.session.el._
 import org.galaxio.gatling.jdbc.actions.JdbcActionSpecFixture
 import org.galaxio.gatling.jdbc.actions.actions.DBBaseAction
-import org.galaxio.gatling.jdbc.db.testsupport.{CallRecordingDataSource, H2}
+import org.galaxio.gatling.jdbc.db.testsupport.{CallRecordingDataSource, H2, LogCapture}
 import org.scalatest.LoneElement
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -29,6 +30,9 @@ class RawCallSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcAc
 
   private def text(value: String): Expression[String] = _ => Success(value)
 
+  /** `o` is a VARCHAR and every other OUT parameter an INTEGER, so that registering the types at swapped positions shows. */
+  private def sqlTypeOf(outName: String): Int = if (outName == "o") Types.VARCHAR else Types.INTEGER
+
   private def rawCall(
       client: JDBCClient,
       call: String,
@@ -45,6 +49,11 @@ class RawCallSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcAc
       ("{call f({a}, {o})}", "{call f( ?,  ?)}", Map("a" -> 1, "o" -> 2)),
       ("{ {r} = call f({a}, {o}) }", "{  ? = call f( ?,  ?) }", Map("r" -> 1, "a" -> 2, "o" -> 3)),
       ("  /* c */ {CALL f({a})}", "  /* c */ {CALL f( ?)}", Map("a" -> 1)),
+      ("-- leading\n{call f({a})}", "-- leading\n{call f( ?)}", Map("a" -> 1)),
+      ("/* first\nsecond */ {call f({a})}", "/* first\nsecond */ {call f( ?)}", Map("a" -> 1)),
+      ("{{r}=call f({a})}", "{ ?=call f( ?)}", Map("r" -> 1, "a" -> 2)),
+      ("{callId} = CALL f({a})", " ? = CALL f( ?)", Map("callId" -> 1, "a" -> 2)),
+      ("{call} = CALL f({a})", " ? = CALL f( ?)", Map("call" -> 1, "a" -> 2)),
       ("{call f('{x}', {a})}", "{call f('{x}',  ?)}", Map("a" -> 1)),
       ("CALL p({a}, {b})", "CALL p( ?,  ?)", Map("a" -> 1, "b" -> 2)),
       ("{res} = CALL f({a})", " ? = CALL f( ?)", Map("res" -> 1, "a" -> 2)),
@@ -55,18 +64,20 @@ class RawCallSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcAc
       val client = JDBCClient(source, Executors.newFixedThreadPool(1))
       try {
         val outNames = positions.keySet.filter(Set("o", "r", "res"))
+        val inNames  = positions.keySet.diff(outNames)
+        // every value and every SQL type is told apart from the others, so a swap of two positions shows
         val result   = rawCall(
           client,
           written,
-          params = positions.keySet.diff(outNames).toSeq.map(_ -> IntParam(1)),
-          outParams = outNames.toSeq.map(_ -> Types.INTEGER),
+          params = inNames.toSeq.map(name => name -> IntParam(positions(name) * 10)),
+          outParams = outNames.toSeq.map(name => name -> sqlTypeOf(name)),
         )
 
         result.isSuccess shouldBe true
         val recorded = source.recordedCalls.loneElement
         recorded.sql shouldBe forDriver
-        recorded.bound.keySet shouldBe positions.removedAll(outNames).values.toSet
-        recorded.registered.keySet shouldBe outNames.map(positions).toSet
+        recorded.bound shouldBe inNames.map(name => positions(name) -> positions(name) * 10).toMap
+        recorded.registered shouldBe outNames.map(name => positions(name) -> sqlTypeOf(name)).toMap
         result.get shouldBe outNames.map(name => name -> positions(name)).toMap
       } finally client.close()
     }
@@ -80,12 +91,12 @@ class RawCallSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcAc
         client,
         "{ {r} = call f({a}, {o}) }",
         params = Seq("a" -> IntParam(5)),
-        outParams = Seq("r" -> Types.INTEGER, "o" -> Types.INTEGER),
+        outParams = Seq("r" -> sqlTypeOf("r"), "o" -> sqlTypeOf("o")),
       )
 
       result.get shouldBe Map("r" -> 1, "o" -> 3)
       val recorded = source.recordedCalls.loneElement
-      recorded.registered shouldBe Map(1 -> Types.INTEGER, 3 -> Types.INTEGER)
+      recorded.registered shouldBe Map(1 -> Types.INTEGER, 3 -> Types.VARCHAR)
       recorded.reads.sorted shouldBe List(1, 3)
       recorded.bound shouldBe Map(2 -> 5)
     } finally client.close()
@@ -121,6 +132,7 @@ class RawCallSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcAc
   it should "reject a mistake in the text before the database is reached" in {
     val cases = Seq[(String, Seq[(String, ParamVal)], Seq[(String, Int)], String)](
       ("{? = call f({a})}", Seq("a" -> IntParam(1)), Seq.empty, "{name}"),
+      ("{ ?=call f({a}) }", Seq("a" -> IntParam(1)), Seq.empty, "{name}"),
       ("{call f({a}, {b})}", Seq("a" -> IntParam(1)), Seq.empty, "'b'"),
       ("{call f({a})}", Seq.empty, Seq.empty, "'a'"),
       ("{call f({a})}", Seq("a" -> IntParam(1)), Seq("o" -> Types.INTEGER), "not found in SQL placeholders: o"),
@@ -140,20 +152,76 @@ class RawCallSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcAc
     }
   }
 
-  it should "report the mistake as KO and let the scenario go on" in {
-    val source  = recordingSource()
-    val stats   = new RecordingStatsEngine
-    val tc      = buildTestContextWithClient(JDBCClient(source, Executors.newFixedThreadPool(1)), config, stats)
-    val capture = new CaptureAction()
-    try {
-      DBBaseAction(text("bad call")).rawCall(text("{call f({a}, {b})}")).params("a" -> literal(1)).build(tc.ctx, capture) !
-        freshSession()
+  it should "report each mistake in the text as KO, let the scenario go on and keep the data out of the report" in {
+    val LoggerName = "org.galaxio.gatling.jdbc.actions.ActionBase"
+    val hint       = "{ {name} = call … }"
+    // text, IN, OUT, the part of the DEBUG log that names the parameter, and whether the KO report may carry the message
+    val cases      = Seq[(String, Seq[(String, Expression[Any])], Seq[(String, Int)], String, Boolean)](
+      ("{? = call f({a})}", Seq("a" -> literal(1)), Seq.empty, hint, true),
+      ("{call f({alpha}, {bravo})}", Seq("alpha" -> literal(1)), Seq.empty, "'bravo'", false),
+      ("{call f({alpha})}", Seq.empty, Seq.empty, "'alpha'", false),
+      ("{call f({alpha})}", Seq("alpha" -> literal(1)), Seq("secret_out" -> Types.INTEGER), "secret_out", false),
+    )
 
-      capture.awaitCapture() shouldBe true
-      capture.capturedSession.isFailed shouldBe true
-      capture.invocationCount shouldBe 1
-      stats.responses.filter(_.status == KO) should have size 1
-      source.connectionRequests shouldBe 0
-    } finally tc.close()
+    cases.foreach { case (written, in, out, named, reported) =>
+      val source  = recordingSource()
+      val stats   = new RecordingStatsEngine
+      val tc      = buildTestContextWithClient(JDBCClient(source, Executors.newFixedThreadPool(1)), config, stats)
+      val capture = new CaptureAction()
+      try {
+        val logged = LogCapture.capture(LoggerName) {
+          DBBaseAction(text("bad call")).rawCall(text(written)).params(in: _*).outParams(out: _*).build(tc.ctx, capture) !
+            freshSession()
+          capture.awaitCapture() shouldBe true
+        }
+
+        withClue(s"$written: ") {
+          capture.capturedSession.isFailed shouldBe true
+          capture.invocationCount shouldBe 1
+          source.connectionRequests shouldBe 0
+          val response = stats.responses.loneElement
+          response.status shouldBe KO
+          val message  = response.message.getOrElse("")
+          if (reported) {
+            message should include("UnnamedReturnValueException")
+            message should include(hint)
+          } else {
+            message should include("IllegalArgumentException")
+            message should not include named.replace("'", "")
+            message should not include "not found in SQL placeholders"
+          }
+          logged.mkString("\n") should include(named)
+        }
+      } finally tc.close()
+    }
+  }
+
+  it should "report an expression that cannot be resolved as KO, let the scenario go on and take no connection" in {
+    val unresolved = "#{missing}".el[Any]
+    val cases      = Seq[(String, Expression[String], Seq[(String, Expression[Any])])](
+      ("the text", "#{missing}".el[String], Seq.empty),
+      ("an IN value", text("{call f({a})}"), Seq("a" -> unresolved)),
+    )
+
+    cases.foreach { case (what, callText, in) =>
+      val source  = recordingSource()
+      val stats   = new RecordingStatsEngine
+      val tc      = buildTestContextWithClient(JDBCClient(source, Executors.newFixedThreadPool(1)), config, stats)
+      val capture = new CaptureAction()
+      try {
+        DBBaseAction(text("unresolved")).rawCall(callText).params(in: _*).build(tc.ctx, capture) ! freshSession()
+
+        withClue(s"$what: ") {
+          capture.awaitCapture() shouldBe true
+          capture.invocationCount shouldBe 1
+          capture.capturedSession.isFailed shouldBe true
+          val response = stats.responses.loneElement
+          response.status shouldBe KO
+          response.requestName shouldBe "unresolved"
+          stats.crashes.loneElement.requestName shouldBe "unresolved"
+          source.connectionRequests shouldBe 0
+        }
+      } finally tc.close()
+    }
   }
 }

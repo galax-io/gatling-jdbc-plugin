@@ -1,8 +1,9 @@
 package org.galaxio.gatling.jdbc.javaapi
 
 import io.gatling.commons.validation.Success
-import org.galaxio.gatling.jdbc.actions.SessionFixture
-import org.galaxio.gatling.javaapi.actions.{DBBaseAction, DBCallActionBuilder}
+import org.galaxio.gatling.jdbc.actions.JdbcActionSpecFixture
+import org.galaxio.gatling.javaapi.actions.{DBBaseAction, DBCallActionBuilder, RawCallActionBuilder}
+import org.scalatest.LoneElement
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -11,7 +12,7 @@ import java.util
 import scala.annotation.nowarn
 
 /** The Java facade of `call`: the order of the arguments (BCKLG-535). */
-class CallFacadeSpec extends AnyFlatSpec with Matchers with SessionFixture {
+class CallFacadeSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcActionSpecFixture {
 
   private def call(name: String) =
     new DBBaseAction(org.galaxio.gatling.jdbc.actions.actions.DBBaseAction(_ => Success("call-facade"))).call(name)
@@ -66,16 +67,92 @@ class CallFacadeSpec extends AnyFlatSpec with Matchers with SessionFixture {
     scalaOf(builder).sessionParams.map(_._1) shouldBe Seq("a", "b")
   }
 
-  "rawCall" should "carry the text, the IN values and the OUT parameters to the Scala builder" in {
-    val builder = new DBBaseAction(org.galaxio.gatling.jdbc.actions.actions.DBBaseAction(_ => Success("raw-facade")))
-      .rawCall("{call f({a}, {o})}")
-      .params(util.Map.of[String, Object]("a", Int.box(5)))
-      .outParams(util.Map.of[String, Integer]("o", Types.INTEGER))
+  private def rawCall(text: String) =
+    new DBBaseAction(org.galaxio.gatling.jdbc.actions.actions.DBBaseAction(_ => Success("raw-facade"))).rawCall(text)
 
-    val scala = builder.asScala().asInstanceOf[org.galaxio.gatling.jdbc.actions.actions.RawCallActionBuilder]
-    scala.text(freshSession()).toOption.get shouldBe "{call f({a}, {o})}"
-    scala.sessionParams.map(_._1) shouldBe Seq("a")
+  private def rawScalaOf(builder: RawCallActionBuilder): org.galaxio.gatling.jdbc.actions.actions.RawCallActionBuilder =
+    builder.asScala().asInstanceOf[org.galaxio.gatling.jdbc.actions.actions.RawCallActionBuilder]
+
+  "rawCall" should "carry the text, the IN values and the OUT parameters to the Scala builder" in {
+    val session = freshSession(attributes = Map("v" -> "from-session"))
+    val in      = new util.LinkedHashMap[String, Object]()
+    in.put("typed", Int.box(5))
+    in.put("expression", "#{v}")
+    in.put("plain", "text")
+
+    val scala = rawScalaOf(
+      rawCall("{call f({typed}, {expression}, {plain}, {o})}")
+        .params(in)
+        .outParams(util.Map.of[String, Integer]("o", Types.INTEGER)),
+    )
+
+    scala.text(session).toOption.get shouldBe "{call f({typed}, {expression}, {plain}, {o})}"
+    scala.sessionParams.map { case (name, expression) => name -> valueOf(expression, session) }.toMap shouldBe
+      Map("typed" -> 5, "expression" -> "from-session", "plain" -> "text")
     scala.outParams shouldBe Seq("o" -> Types.INTEGER)
+  }
+
+  it should "replace the IN values and the OUT parameters on a repeated call" in {
+    val session = freshSession()
+    val builder = rawCall("{call f({a}, {b}, {o}, {p})}")
+      .params(util.Map.of[String, Object]("a", Int.box(1)))
+      .params(util.Map.of[String, Object]("b", Int.box(2)))
+      .outParams(util.Map.of[String, Integer]("o", Types.INTEGER))
+      .outParams(util.Map.of[String, Integer]("p", Types.VARCHAR))
+
+    val scala = rawScalaOf(builder)
+    scala.sessionParams.map(p => p._1 -> valueOf(p._2, session)) shouldBe Seq("b" -> 2)
+    scala.outParams shouldBe Seq("p" -> Types.VARCHAR)
+  }
+
+  it should "run a call written as `{ {r} = call ABS({a}) }` on H2 and store the return value in the session" in {
+    val tc      = buildRealTestContext("java_raw_call", 2, config)
+    val capture = new CaptureAction()
+    try {
+      rawCall("{ {r} = call ABS({a}) }")
+        .params(util.Map.of[String, Object]("a", "#{v}"))
+        .outParams(util.Map.of[String, Integer]("r", Types.INTEGER))
+        .asScala()
+        .build(tc.ctx, capture) ! freshSession(attributes = Map("v" -> -7))
+
+      capture.awaitCapture() shouldBe true
+      capture.capturedSession.isFailed shouldBe false
+      capture.capturedSession.attributes("r") shouldBe 7
+    } finally tc.close()
+  }
+
+  "the Scala builder of rawCall" should "replace the IN values and the OUT parameters on a repeated call" in {
+    val session = freshSession()
+    val builder = org.galaxio.gatling.jdbc.actions.actions
+      .RawCallActionBuilder(_ => Success("n"), _ => Success("{call f({a}, {b}, {o}, {p})}"))
+      .params("a" -> (_ => Success(1)))
+      .params("b" -> (_ => Success(2)))
+      .outParams("o" -> Types.INTEGER)
+      .outParams("p" -> Types.VARCHAR)
+
+    builder.sessionParams.map(p => p._1 -> valueOf(p._2, session)) shouldBe Seq("b" -> 2)
+    builder.outParams shouldBe Seq("p" -> Types.VARCHAR)
+  }
+
+  "the Map overload outParams of call" should "replace the OUT parameters added by outParam" in {
+    @nowarn("cat=deprecation")
+    val builder = call("P").outParam("a", Types.INTEGER).outParams(util.Map.of[String, Integer]("b", Types.VARCHAR))
+
+    scalaOf(builder).outParams shouldBe Seq("b" -> Types.VARCHAR)
+  }
+
+  "the chain of call" should "keep the IN parameters before the OUT ones however the calls are mixed" in {
+    val session = freshSession()
+    val builder = call("P").outParam("o", Types.INTEGER).param("a", 5).outParam("p", Types.VARCHAR).param("b", 6)
+
+    scalaOf(builder).sessionParams.map(p => p._1 -> valueOf(p._2, session)) shouldBe Seq("a" -> 5, "b" -> 6)
+    scalaOf(builder).outParams shouldBe Seq("o" -> Types.INTEGER, "p" -> Types.VARCHAR)
+  }
+
+  it should "keep a null value as null" in {
+    val builder = call("P").param("n", null)
+
+    Option(valueOf(scalaOf(builder).sessionParams.loneElement._2, freshSession())) shouldBe None
   }
 
   "the Map overloads of call" should "keep the insertion order of a LinkedHashMap" in {
