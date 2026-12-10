@@ -8,7 +8,7 @@ Use these guides when writing scenario actions for reading rows, mutating data a
 
 - [How to query data safely and assert results under load](run-parameterized-queries-and-checks.md) — Bind session parameters with `queryP`, choose between check materialization and discard streaming, avoid duplicate column-label errors, and enforce `maxRows`.
 - [How to group multi-step writes into atomic database transactions](use-batch-and-transactions.md) — Combine inserts and updates in `batch(...)`, bind dynamic `WHERE` values safely, minimize prepared-statement groups, and structure `rawSql` transaction blocks.
-- [How to execute stored procedures and pass OUT parameters downstream](call-stored-procedures.md) — Bind `IN` arguments, register `OUT` parameter SQL types, and read returned values from the Gatling session.
+- [How to execute stored procedures and functions and pass OUT parameters downstream](call-stored-procedures.md) — Bind `IN` arguments in a fixed order, register `OUT` parameter SQL types, call functions and custom call texts with `rawCall`, and read returned values from the Gatling session.
 
 ## Pool tuning and failure triage
 

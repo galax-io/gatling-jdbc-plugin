@@ -43,6 +43,7 @@ import org.galaxio.gatling.javaapi.check.simpleCheckType
 | `insertInto` | `public DBInsertActionValuesStep insertInto(String tableName, String... columns)` | `DBInsertActionValuesStep` |
 | `rawSql` | `public RawSqlActionBuilder rawSql(String queryString)` | `RawSqlActionBuilder` |
 | `call` | `public DBCallActionParamStep call(String procedureName)` | `DBCallActionParamStep` |
+| `rawCall` | `public RawCallActionBuilder rawCall(String text)` | `RawCallActionBuilder` |
 | `batch` | `public BatchActionBuilder batch(BatchAction... actions)` | `BatchActionBuilder` |
 
 ## Query actions (`QueryActionParamsStep`, `QueryActionBuilder`)
@@ -84,8 +85,27 @@ QueryActionBuilder checked = base.check(simpleCheck(simpleCheckType.NonEmpty));
 
 ## Stored procedure actions (`DBCallActionParamStep`, `DBCallActionBuilder`)
 
+Both `DBCallActionParamStep` and `DBCallActionBuilder` have:
+
+- `param(String name, Object value): DBCallActionBuilder` — adds an IN parameter after the ones already declared. A `String` value may hold Gatling EL; any other value is bound as it is, and `null` binds SQL `NULL`.
+- `outParam(String name, int type): DBCallActionBuilder` — adds an OUT parameter, typed by a `java.sql.Types` constant, after the ones already declared. After the call its value is stored in the Gatling session under `name`.
+
+The order of the calls is the order of the arguments, inside the IN parameters and inside the OUT ones; in the generated `CALL` text the IN parameters always come before the OUT ones. Each call returns a new builder.
+
+Deprecated, behavior unchanged:
+
 - `DBCallActionParamStep.params(Map<String, Object> values): DBCallActionBuilder`
-- `DBCallActionBuilder.outParams(Map<String, Integer> params): DBCallActionBuilder` — maps parameter name to `java.sql.Types` constant; stores returned OUT values in the Gatling session under the parameter name.
+- `DBCallActionBuilder.outParams(Map<String, Integer> params): DBCallActionBuilder` — replaces the OUT parameters declared so far.
+
+Both take the order of the map, and `Map.of` keeps no order; use `param` and `outParam`, or `rawCall`, where the text sets the positions.
+
+## Call actions with your own text (`RawCallActionBuilder`)
+
+- `DBBaseAction.rawCall(String text): RawCallActionBuilder` — implements `ActionBuilder`. `text` is the whole text of the call with `{name}` placeholders: `{call f({a}, {o})}`, `{ {r} = call f({a}) }` or a plain `CALL p({a})`. Gatling EL in `text` becomes part of the SQL.
+- `RawCallActionBuilder.params(Map<String, Object> values): RawCallActionBuilder` — IN values bound by placeholder name; replaces earlier values.
+- `RawCallActionBuilder.outParams(Map<String, Integer> params): RawCallActionBuilder` — OUT parameters bound by placeholder name, each typed by a `java.sql.Types` constant; replaces earlier ones. Values are stored in the Gatling session under their names.
+
+Both are optional, and the order of the maps does not matter. The request fails before a connection is taken when the text starts with `{? = call`, when a placeholder is unbound or left open, when an IN or OUT name is not in the text, or when a name is both IN and OUT. See [How to execute stored procedures and functions](../how-to/call-stored-procedures.md).
 
 ## Batch actions (`BatchAction` implementations)
 
