@@ -6,9 +6,9 @@ import org.galaxio.gatling.javaapi.internal.Utils;
 import java.util.Map;
 
 /**
- * A call with the text written by the user, see {@link DBBaseAction#rawCall(String)}.
+ * A call with the text written by the user, see {@code DBBaseAction.rawCall(String)}.
  *
- * <p>{@link #params(Map)} and {@link #outParams(Map)} are optional, and each replaces the earlier
+ * <p>{@code params(Map)} and {@code outParams(Map)} are optional, and each replaces the earlier
  * one. The text sets the position of every argument, so the order of the {@code Map} does not
  * matter here, and {@code Map.of} is fine.
  */

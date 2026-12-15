@@ -18,6 +18,7 @@ Scala 2.13.18 on sbt 2.0.12, Java 17+ (CI: Temurin 17), Gatling 3.13.5 (`Provide
 # test          sbt test
 # release-check sbt clean compile test
 # release-check sbt mimaReportBinaryIssues
+# release-check sbt doc
 # release-check sbt coverage "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest" test coverageReport coverageOff
 ```
 
