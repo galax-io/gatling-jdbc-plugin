@@ -25,6 +25,7 @@ Runtime compatibility, dependency baseline, and documented behavior changes for 
 
 ### Next release (after 1.7.0)
 
+- **Typed parameters**: `BigDecimal`, `java.sql.Timestamp`, `java.sql.Date` and `java.sql.Time` are bound with their own JDBC setters instead of as text, and `UUID` is bound with `setObject` on prepared statements too. A query that compares such a value with a character column needs the text binding, as PostgreSQL has no `varchar = uuid` operator: pass the value as a string (`uuid.toString`).
 - **`rawCall`**: `jdbc(name).rawCall(text)` in Scala, Java and Kotlin executes a call written by the user, including the JDBC escape forms `{call f(…)}` and `{ {r} = call f(…) }`; `{name}` placeholders are bound by name. On PostgreSQL this is how a function with OUT parameters is called.
 - **Ordered Java call chain**: `call(...).param(name, value)` and `.outParam(name, type)`; the Java overloads `params(Map)` and `outParams(Map)` of `call` are deprecated, because `Map.of` keeps no order. Builds that fail on deprecation warnings (`-Werror`) need the new methods.
 - **`call` with OUT parameters only**: the generated text no longer starts the argument list with a comma (`CALL p (o =>{o})` instead of `CALL p (, o =>{o})`, which PostgreSQL rejected).

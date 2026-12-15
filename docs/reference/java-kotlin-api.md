@@ -134,8 +134,8 @@ Both are optional, and the order of the maps does not matter. The request fails 
 When converting `Map<String, Object>` arguments (`params`, `values`, `set`, `where`) for JDBC binding:
 
 - `String` values are evaluated for Gatling EL (`#{...}`) against the session while plain strings remain `String`.
-- Only `Integer` (`Int`), `Long`, `Double`, `Boolean`, `UUID`, `LocalDateTime`, and `null` have dedicated JDBC parameter bindings: `null` binds SQL `NULL` via `setObject(..., null)`, `LocalDateTime` binds via `setTimestamp`, and `UUID` binds via `setString` (`uuid.toString()`) on prepared statements and `setObject` on callable statements.
-- Any other non-`String` type (such as `BigDecimal`, `Float`, `Short`, `LocalDate`, or `java.sql.Timestamp`) is converted to a string via `.toString()` and bound via `setString`.
+- `Integer` (`Int`), `Long`, `Double`, `Boolean`, `BigDecimal`, `UUID`, `LocalDateTime`, `java.sql.Timestamp`, `java.sql.Date`, `java.sql.Time`, and `null` have dedicated JDBC parameter bindings, the same on prepared and callable statements: `null` binds SQL `NULL` via `setObject(..., null)`, `UUID` binds via `setObject`, and `LocalDateTime` binds via `setTimestamp`.
+- Any other non-`String` type (such as `Float`, `Short`, `LocalDate`, or `Instant`) is converted to a string via `.toString()` and bound via `setString`.
 
 ## `simpleCheckType` enum (`org.galaxio.gatling.javaapi.check.simpleCheckType`)
 

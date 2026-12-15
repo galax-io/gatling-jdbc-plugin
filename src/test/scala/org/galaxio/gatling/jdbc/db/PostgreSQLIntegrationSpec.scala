@@ -284,6 +284,36 @@ class PostgreSQLIntegrationSpec extends AsyncFlatSpec with Matchers with BeforeA
       }
   }
 
+  it should "round-trip uuid, numeric, timestamp, date and time values with their JVM types" in {
+    val id                          = java.util.UUID.fromString("550e8400-e29b-41d4-a716-446655440000")
+    val num                         = new java.math.BigDecimal("9007199254740993.123456")
+    val ts                          = java.sql.Timestamp.valueOf("2026-11-17 12:34:56.123456")
+    val date                        = java.sql.Date.valueOf("2026-11-17")
+    val time                        = java.sql.Time.valueOf("12:34:56")
+    def params(m: Map[String, Any]) = SQL("").withParamsMap(m).params
+    client
+      .executeRaw("CREATE TABLE typed_items (u uuid, n numeric(26,6), ts timestamp(6), d date, t time)")(_.success.value)
+      .flatMap(_ =>
+        client.executeUpdate(
+          "INSERT INTO typed_items VALUES ({u},{n},{ts},{d},{t})",
+          params(Map("u" -> id, "n" -> num, "ts" -> ts, "d" -> date, "t" -> time)),
+        )(_.success.value shouldBe 1),
+      )
+      .flatMap(_ =>
+        client.executeSelect(
+          "SELECT u, n, ts, d, t FROM typed_items WHERE u = {u} AND {u} = u",
+          params(Map("u" -> id)),
+        ) { result =>
+          val row = result.success.value.head
+          row("u") shouldBe id
+          row("n") shouldBe num
+          row("ts") shouldBe ts
+          row("d") shouldBe date
+          row("t") shouldBe time
+        },
+      )
+  }
+
   // Regression for issue #120: under concurrent load every multi-param insert must write
   // exactly the values declared for it — no swapped or corrupted bindings between users.
   it should "bind every parameter of concurrent multi-param inserts exactly to its declared value" in {

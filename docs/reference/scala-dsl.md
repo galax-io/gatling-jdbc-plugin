@@ -195,7 +195,11 @@ jdbc("batch users").batch(
 | `StrParam` | `v: String` | `setString(index, v)` |
 | `BooleanParam` | `v: Boolean` | `setBoolean(index, v)` |
 | `DateParam` | `v: java.time.LocalDateTime` | `setTimestamp(index, Timestamp.valueOf(v))` |
-| `UUIDParam` | `v: java.util.UUID` | `PreparedStatement`: `setString(index, v.toString)`; `CallableStatement`: `setObject(index, v)` |
+| `UUIDParam` | `v: java.util.UUID` | `setObject(index, v)` |
+| `BigDecimalParam` | `v: java.math.BigDecimal` | `setBigDecimal(index, v)` |
+| `TimestampParam` | `v: java.sql.Timestamp` | `setTimestamp(index, v)` |
+| `SqlDateParam` | `v: java.sql.Date` | `setDate(index, v)` |
+| `SqlTimeParam` | `v: java.sql.Time` | `setTime(index, v)` |
 | `NullParam` | — | `setObject(index, null)` |
 
 ### `SQL.withParamsMap` type mapping
@@ -209,6 +213,10 @@ jdbc("batch users").batch(
 | `java.time.LocalDateTime` | `DateParam` |
 | `Boolean` | `BooleanParam` |
 | `java.util.UUID` | `UUIDParam` |
+| `BigDecimal` (Scala), `java.math.BigDecimal` | `BigDecimalParam` |
+| `java.sql.Timestamp` | `TimestampParam` |
+| `java.sql.Date` | `SqlDateParam` |
+| `java.sql.Time` | `SqlTimeParam` |
 | `ParamVal` | Passed through unchanged |
 | `null` | `NullParam` |
 | Any other non-null value | `StrParam(v.toString)` |
