@@ -85,4 +85,13 @@ final case class JdbcProtocolBuilder(
 
   def build: Protocol = JdbcProtocol(hikariConfig, blockingPoolSize, queryTimeout)
 
+  /** Sets the query timeout; the same rules as on the URL builder: zero means no timeout, a negative value is refused. */
+  def queryTimeout(newValue: FiniteDuration): JdbcProtocolBuilder = {
+    require(newValue >= Duration.Zero, "queryTimeout must be non-negative")
+    this.copy(queryTimeout = Some(newValue))
+  }
+
+  /** Sets the size of the blocking pool, independently of the Hikari maximum pool size. */
+  def blockingPoolSize(newValue: Int): JdbcProtocolBuilder = this.copy(blockingPoolSize = newValue)
+
 }
