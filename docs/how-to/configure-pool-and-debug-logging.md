@@ -35,6 +35,7 @@ If you need custom HikariCP settings or JDBC driver `dataSourceProperties`, buil
 
 ```scala
 import com.zaxxer.hikari.HikariConfig
+import scala.concurrent.duration._
 
 val cfg = new HikariConfig()
 cfg.setJdbcUrl("jdbc:postgresql://localhost:5432/test")
@@ -43,8 +44,13 @@ cfg.setPassword("secret")
 cfg.setMaximumPoolSize(32)
 cfg.addDataSourceProperty("sslmode", "require")
 
-val dbConf = DB.hikariConfig(cfg)
+val dbConf = DB
+  .hikariConfig(cfg)
+  .queryTimeout(30.seconds) // a negative value throws IllegalArgumentException; Duration.Zero means no timeout
+  .blockingPoolSize(8)      // independent of cfg.setMaximumPoolSize; defaults to the Hikari maximum
 ```
+
+In Java and Kotlin the same two methods take a `java.time.Duration` and an `int`: `DB().hikariConfig(cfg).queryTimeout(Duration.ofSeconds(30)).blockingPoolSize(8)`.
 
 - **Keep `autoCommit` enabled (`true`, the HikariCP default)**: Setting `cfg.setAutoCommit(false)` fails simulation startup with `IllegalArgumentException`.
 - **Keep credentials out of the JDBC URL**: Pass credentials with `setUsername`/`setPassword` instead of embedding them in the URL, and avoid enabling `DEBUG` logging for `com.zaxxer.hikari` in shared runs if custom properties carry secrets (`sslpassword`, `token`, `apikey`, etc.).

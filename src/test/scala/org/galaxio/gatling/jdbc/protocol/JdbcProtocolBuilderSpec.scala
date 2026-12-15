@@ -82,6 +82,39 @@ class JdbcProtocolBuilderSpec extends AnyFlatSpec with Matchers {
     }
   }
 
+  "JdbcProtocolBuilder (DB.hikariConfig)" should "carry queryTimeout and blockingPoolSize independently of the Hikari maximum" in {
+    val cfg = new HikariConfig()
+    cfg.setMaximumPoolSize(10)
+
+    val protocol = JdbcProtocolBuilderBase
+      .hikariConfig(cfg)
+      .blockingPoolSize(4)
+      .queryTimeout(30.seconds)
+      .build
+      .asInstanceOf[JdbcProtocol]
+
+    protocol.queryTimeout shouldBe Some(30.seconds)
+    protocol.blockingPoolSize shouldBe 4
+    protocol.hikariConfig.getMaximumPoolSize shouldBe 10
+  }
+
+  it should "reject a negative queryTimeout" in {
+    an[IllegalArgumentException] should be thrownBy JdbcProtocolBuilderBase
+      .hikariConfig(new HikariConfig())
+      .queryTimeout(-1.seconds)
+  }
+
+  it should "keep the Java facade equal to the Scala chain" in {
+    val facade   =
+      new org.galaxio.gatling.javaapi.protocol.JdbcProtocolBuilder(JdbcProtocolBuilderBase.hikariConfig(new HikariConfig()))
+    val protocol =
+      facade.blockingPoolSize(4).queryTimeout(java.time.Duration.ofSeconds(30)).protocol().asInstanceOf[JdbcProtocol]
+
+    protocol.queryTimeout shouldBe Some(30.seconds)
+    protocol.blockingPoolSize shouldBe 4
+    an[IllegalArgumentException] should be thrownBy facade.queryTimeout(java.time.Duration.ofSeconds(-1))
+  }
+
   // Issue #88 (US1): autoCommit=false has no working use case in this plugin and must be
   // rejected before newComponents allocates the executor or the connection pool.
   "JdbcProtocol.validateHikariConfig" should "reject autoCommit=false before any resource is allocated" in {

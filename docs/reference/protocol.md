@@ -22,6 +22,7 @@ Reference for configuring the Gatling JDBC protocol (`org.galaxio.gatling.jdbc.p
 
 - **Parameters**: `cfg: com.zaxxer.hikari.HikariConfig`
 - **Defaults**: Sets `blockingPoolSize` to `cfg.getMaximumPoolSize` and `queryTimeout` to `None`.
+- **Chain methods**: `queryTimeout(FiniteDuration)` (`java.time.Duration` in Java/Kotlin) and `blockingPoolSize(Int)` return the `JdbcProtocolBuilder` and replace the defaults; `blockingPoolSize` does not change `cfg.getMaximumPoolSize`. A negative `queryTimeout` throws `IllegalArgumentException`, as on the URL builder.
 - **Errors**: Throws `IllegalArgumentException` at protocol initialization if `cfg.isAutoCommit` is `false`.
 
 **Example (Scala):**
@@ -29,6 +30,7 @@ Reference for configuring the Gatling JDBC protocol (`org.galaxio.gatling.jdbc.p
 ```scala
 import com.zaxxer.hikari.HikariConfig
 import org.galaxio.gatling.jdbc.Predef._
+import scala.concurrent.duration._
 
 val hikariConfig = new HikariConfig()
 hikariConfig.setJdbcUrl("jdbc:postgresql://localhost:5432/test")
@@ -36,7 +38,7 @@ hikariConfig.setUsername("test")
 hikariConfig.setPassword("test")
 hikariConfig.setMaximumPoolSize(16)
 
-val dbConf = DB.hikariConfig(hikariConfig)
+val dbConf = DB.hikariConfig(hikariConfig).queryTimeout(30.seconds).blockingPoolSize(8)
 ```
 
 ## Step-builder chain
