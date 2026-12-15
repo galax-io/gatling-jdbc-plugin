@@ -105,8 +105,7 @@ class JdbcProtocolBuilderSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "keep the Java facade equal to the Scala chain" in {
-    val facade   =
-      new org.galaxio.gatling.javaapi.protocol.JdbcProtocolBuilder(JdbcProtocolBuilderBase.hikariConfig(new HikariConfig()))
+    val facade   = org.galaxio.gatling.javaapi.JdbcDsl.DB().hikariConfig(new HikariConfig())
     val protocol =
       facade.blockingPoolSize(4).queryTimeout(java.time.Duration.ofSeconds(30)).protocol().asInstanceOf[JdbcProtocol]
 

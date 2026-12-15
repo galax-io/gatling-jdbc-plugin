@@ -22,7 +22,7 @@ Reference for configuring the Gatling JDBC protocol (`org.galaxio.gatling.jdbc.p
 
 - **Parameters**: `cfg: com.zaxxer.hikari.HikariConfig`
 - **Defaults**: Sets `blockingPoolSize` to `cfg.getMaximumPoolSize` and `queryTimeout` to `None`.
-- **Chain methods**: `queryTimeout(FiniteDuration)` (`java.time.Duration` in Java/Kotlin) and `blockingPoolSize(Int)` return the `JdbcProtocolBuilder` and replace the defaults; `blockingPoolSize` does not change `cfg.getMaximumPoolSize`. A negative `queryTimeout` throws `IllegalArgumentException`, as on the URL builder.
+- **Chain methods**: `queryTimeout(FiniteDuration)` (`java.time.Duration` in Java/Kotlin) and `blockingPoolSize(Int)` return the `JdbcProtocolBuilder` and replace the defaults; `blockingPoolSize` does not change `cfg.getMaximumPoolSize`. A negative `queryTimeout` throws `IllegalArgumentException`, as on the URL builder. The timeout is passed to the JDBC driver: whether a hung query is really interrupted depends on the driver.
 - **Errors**: Throws `IllegalArgumentException` at protocol initialization if `cfg.isAutoCommit` is `false`.
 
 **Example (Scala):**
