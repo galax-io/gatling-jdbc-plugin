@@ -211,6 +211,40 @@ class StatementParamsConcurrencySpec extends AnyFlatSpec with Matchers with Befo
     } finally conn.close()
   }
 
+  it should "bind every ParamVal variant the same way in prepared and callable statements" in {
+    val values = Map[String, ParamVal](
+      "i"  -> IntParam(1),
+      "l"  -> LongParam(2L),
+      "d"  -> DoubleParam(1.5),
+      "s"  -> StrParam("x"),
+      "dt" -> DateParam(java.time.LocalDateTime.of(2026, 11, 17, 12, 34, 56)),
+      "b"  -> BooleanParam(true),
+      "u"  -> UUIDParam(java.util.UUID.fromString("550e8400-e29b-41d4-a716-446655440000")),
+      "n"  -> NullParam,
+      "bd" -> BigDecimalParam(new java.math.BigDecimal("9007199254740993.123456")),
+      "ts" -> TimestampParam(java.sql.Timestamp.valueOf("2026-11-17 12:34:56.123456")),
+      "sd" -> SqlDateParam(java.sql.Date.valueOf("2026-11-17")),
+      "st" -> SqlTimeParam(java.sql.Time.valueOf("12:34:56")),
+    )
+    val ctx    = Interpolator.interpolate(s"SELECT ${values.keys.map(k => s"{$k}").mkString(",")}")
+    val conn   = dataSource.getConnection
+    try {
+      val (prepared, preparedRec) = RecordingStatementProxy.prepared(conn.prepareStatement(ctx.queryString))
+      val (callable, callableRec) = RecordingStatementProxy.callable(conn.prepareCall(ctx.queryString))
+      prepared.setParams(ctx, values)
+      callable.setParams(ctx, values, Map.empty)
+
+      val positions = ctx.m.values.flatten
+      positions should have size values.size.toLong
+      positions.foreach { i =>
+        callableRec.boundValueAt(i) shouldBe preparedRec.boundValueAt(i)
+        callableRec.boundValueAt(i).getClass shouldBe preparedRec.boundValueAt(i).getClass
+      }
+      preparedRec.boundValueAt(ctx.m("u").head) shouldBe a[java.util.UUID]
+      preparedRec.boundValueAt(ctx.m("bd").head) shouldBe a[java.math.BigDecimal]
+    } finally conn.close()
+  }
+
   // Client-level 50-user value-correctness for prepared statements lives in
   // PostgreSQLIntegrationSpec ("bind every parameter of concurrent multi-param inserts...").
 

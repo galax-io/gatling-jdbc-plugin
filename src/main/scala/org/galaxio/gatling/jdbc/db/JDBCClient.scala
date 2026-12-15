@@ -192,7 +192,7 @@ class JDBCClient(pool: HikariDataSource, val blockingPool: ExecutorService, quer
     Using.Manager { use =>
       val conn            = use(pool.getConnection())
       val interpolatedCtx = interpolate
-      val stmt            = use(conn.prepareCall(s"${interpolatedCtx.queryString}"))
+      val stmt            = use(conn.prepareCall(interpolatedCtx.queryString))
       queryTimeoutSeconds.foreach(stmt.setQueryTimeout)
       stmt.setParams(interpolatedCtx, inParams, outParams)
       op(use, stmt)

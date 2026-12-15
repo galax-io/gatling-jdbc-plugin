@@ -1,6 +1,7 @@
 package org.galaxio.gatling.jdbc.db
 
 import org.scalatest.flatspec.AnyFlatSpec
+import org.scalatest.OptionValues._
 import org.scalatest.matchers.should.Matchers
 
 import java.time.LocalDateTime
@@ -52,6 +53,24 @@ class SqlWithParamSpec extends AnyFlatSpec with Matchers {
     val id  = UUID.fromString("550e8400-e29b-41d4-a716-446655440000")
     val swp = SQL("SELECT {id}").withParamsMap(Map("id" -> id))
     swp.params should contain("id" -> UUIDParam(id))
+  }
+
+  it should "map BigDecimal and java.sql time values to their typed params" in {
+    val ts  = java.sql.Timestamp.valueOf("2026-11-17 12:34:56.123456")
+    val d   = java.sql.Date.valueOf("2026-11-17")
+    val t   = java.sql.Time.valueOf("12:34:56")
+    val jbd = new java.math.BigDecimal("9007199254740993.123456")
+    val swp = SQL("SELECT {a}").withParamsMap(Map("jbd" -> jbd, "sbd" -> BigDecimal("1.50"), "ts" -> ts, "d" -> d, "t" -> t))
+    swp.params should contain allOf (
+      "jbd" -> BigDecimalParam(jbd),
+      "sbd" -> BigDecimalParam(new java.math.BigDecimal("1.50")),
+      "ts"  -> TimestampParam(
+        ts,
+      ),
+      "d"   -> SqlDateParam(d),
+      "t"   -> SqlTimeParam(t),
+    )
+    swp.params.collectFirst { case ("sbd", BigDecimalParam(v)) => v.scale }.value shouldBe 2
   }
 
   it should "map null to NullParam" in {

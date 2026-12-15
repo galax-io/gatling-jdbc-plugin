@@ -18,21 +18,31 @@ package object db {
   case class BooleanParam(v: Boolean)    extends ParamVal
   case class UUIDParam(v: UUID)          extends ParamVal
 
+  case class BigDecimalParam(v: java.math.BigDecimal) extends ParamVal
+  case class TimestampParam(v: java.sql.Timestamp)    extends ParamVal
+  case class SqlDateParam(v: java.sql.Date)           extends ParamVal
+  case class SqlTimeParam(v: java.sql.Time)           extends ParamVal
+
   case class SQL(q: String) {
     def withParams(params: (String, ParamVal)*): SqlWithParam = SqlWithParam(q, params)
 
     def withParamsMap(m: Map[String, Any]): SqlWithParam =
       withParams(m.map {
-        case (k, v: Int)           => (k, IntParam(v))
-        case (k, v: Long)          => (k, LongParam(v))
-        case (k, v: Double)        => (k, DoubleParam(v))
-        case (k, v: String)        => (k, StrParam(v))
-        case (k, v: LocalDateTime) => (k, DateParam(v))
-        case (k, v: Boolean)       => (k, BooleanParam(v))
-        case (k, v: UUID)          => (k, UUIDParam(v))
-        case (k, v: ParamVal)      => (k, v) // already a bound param (e.g. NullParam) — pass through, never StrParam("NullParam")
-        case (k, null)             => (k, NullParam)
-        case (k, v)                => (k, StrParam(v.toString))
+        case (k, v: Int)                  => (k, IntParam(v))
+        case (k, v: Long)                 => (k, LongParam(v))
+        case (k, v: Double)               => (k, DoubleParam(v))
+        case (k, v: String)               => (k, StrParam(v))
+        case (k, v: LocalDateTime)        => (k, DateParam(v))
+        case (k, v: Boolean)              => (k, BooleanParam(v))
+        case (k, v: UUID)                 => (k, UUIDParam(v))
+        case (k, v: java.math.BigDecimal) => (k, BigDecimalParam(v))
+        case (k, v: BigDecimal)           => (k, BigDecimalParam(v.bigDecimal))
+        case (k, v: java.sql.Timestamp)   => (k, TimestampParam(v))
+        case (k, v: java.sql.Date)        => (k, SqlDateParam(v))
+        case (k, v: java.sql.Time)        => (k, SqlTimeParam(v))
+        case (k, v: ParamVal)             => (k, v) // already a bound param (e.g. NullParam) — pass through, never StrParam("NullParam")
+        case (k, null)                    => (k, NullParam)
+        case (k, v)                       => (k, StrParam(v.toString))
       }.toSeq: _*)
   }
 
