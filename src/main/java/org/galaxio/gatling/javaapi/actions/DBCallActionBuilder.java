@@ -25,7 +25,7 @@ public class DBCallActionBuilder implements ActionBuilder {
      *
      * <p>In the text of the call the IN parameters always stand before the OUT parameters, however
      * the calls are mixed. A procedure that declares an OUT parameter before an IN one is called
-     * with {@link DBBaseAction#rawCall(String)}.
+     * with {@code DBBaseAction.rawCall(String)}.
      *
      * <p>Example:
      * <pre>{@code
@@ -85,7 +85,7 @@ public class DBCallActionBuilder implements ActionBuilder {
      * @return a new builder with OUT parameters configured
      * @deprecated the order of the arguments is the order of the {@code Map}, and {@code Map.of}
      *             keeps no order, so they may land on the wrong positions. Use
-     *             {@link #outParam(String, int)}, or {@link DBBaseAction#rawCall(String)}, where
+     *             {@code outParam(String, int)}, or {@code DBBaseAction.rawCall(String)}, where
      *             the text sets the position.
      */
     @Deprecated

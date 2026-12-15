@@ -18,8 +18,8 @@ public class DBCallActionParamStep {
      * @return a new builder with the IN parameters configured
      * @deprecated the order of the arguments is the order of the {@code Map}, and {@code Map.of}
      *             keeps no order, so they may land on the wrong positions. Use
-     *             {@link #param(String, Object)}, which keeps the order of the calls, or
-     *             {@link DBBaseAction#rawCall(String)}, where the text sets the position.
+     *             {@code param(String, Object)}, which keeps the order of the calls, or
+     *             {@code DBBaseAction.rawCall(String)}, where the text sets the position.
      */
     @Deprecated
     public DBCallActionBuilder params(Map<String, Object> values){
@@ -30,7 +30,7 @@ public class DBCallActionParamStep {
 
     /**
      * Declare the first IN parameter of the stored procedure call, see
-     * {@link DBCallActionBuilder#param(String, Object)}.
+     * {@code DBCallActionBuilder.param(String, Object)}.
      *
      * @param name  the name of the parameter, written {@code {name}} in the CALL statement
      * @param value the value, or a Gatling EL expression
@@ -42,7 +42,7 @@ public class DBCallActionParamStep {
 
     /**
      * Declare the first OUT parameter of a stored procedure call that has no IN parameters, see
-     * {@link DBCallActionBuilder#outParam(String, int)}.
+     * {@code DBCallActionBuilder.outParam(String, int)}.
      *
      * @param name the name of the parameter, written {@code {name}} in the CALL statement
      * @param type the SQL type, a constant of {@link java.sql.Types}

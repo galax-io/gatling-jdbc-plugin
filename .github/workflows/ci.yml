@@ -55,6 +55,9 @@ jobs:
         run: sbt scalafmtCheckAll scalafmtSbtCheck
       - name: Compile
         run: sbt clean compile
+      # the release publishes a documentation jar: a link of a Java comment that Scaladoc cannot resolve fails it
+      - name: Documentation
+        run: sbt doc
       # Blocking: fails the build on any binary incompatibility against 1.5.0.
       - name: Binary compatibility (MiMa)
         run: sbt mimaReportBinaryIssues

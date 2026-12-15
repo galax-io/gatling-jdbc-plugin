@@ -30,7 +30,7 @@ public final class DBBaseAction{
     }
 
     /**
-     * A call with the text written by the user, the way {@link #rawSql(String)} takes a statement.
+     * A call with the text written by the user, the way {@code rawSql(String)} takes a statement.
      *
      * <p>Three forms reach the driver as written, with every {@code {name}} replaced by {@code ?}:
      * <ul>
