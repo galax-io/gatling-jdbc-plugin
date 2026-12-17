@@ -168,7 +168,7 @@ See [About JDBC response time measurement](docs/explanation/response-time-measur
 - **1.4.0**: No-check queries stream and discard rows; `QueryActionBuilder.maxRows(n)` caps rows; result maps use `getColumnLabel` and fail on duplicate labels; `Blob`/`Clob`/`SQLXML`/`Array` values are detached; `autoCommit=false` is rejected at startup.
 - **1.3.0**: Java `QueryActionBuilder.check(...)` returns a new immutable builder; `batch(...)` preserves declared order and groups only adjacent identical SQL statements.
 
-See [Compatibility, Dependencies, and Behavior Changes Reference](docs/reference/compatibility-and-versions.md) and [CHANGELOG.md](CHANGELOG.md) for details.
+See [Compatibility, Dependencies, and Behavior Changes Reference](docs/reference/compatibility-and-versions.md) and the [GitHub Releases](https://github.com/galax-io/gatling-jdbc-plugin/releases) for details.
 
 ## Examples
 
