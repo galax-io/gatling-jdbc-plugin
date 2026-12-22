@@ -22,7 +22,7 @@ Consequently, a normal `OK` or database-error `KO` response time measures the su
 Two pieces of work happen outside the measured response-time interval:
 
 - **Gatling EL resolution and identifier validation**: Resolving `requestName`, `sql`, `params`, `values`, and validating `SqlIdentifier` rules happen before the start timestamp is captured. That keeps in-memory Scala/Java expression overhead out of database latency measurements. (For `rawCall`, call-syntax checks — `UnnamedReturnValueException`, unclosed `{` placeholders, and IN/OUT parameter mismatches — execute inside the timed database task before a connection is acquired, producing a timed `KO` rather than a pre-clock failure.)
-- **Check evaluation**: When a checked query succeeds, the end timestamp is captured **before** evaluating `.check(...)` over the materialized row list. A heavy user `simpleCheck` predicate or check exception does not inflate the reported database response time.
+- **Check evaluation**: When a checked query succeeds, the end timestamp is captured **before** evaluating `.check(...)` over the materialized row list. A heavy user `simpleCheck` predicate or check exception does not inflate the reported response time of its own request, but it can delay other requests: see [How slow checks delay other requests](#how-slow-checks-delay-other-requests).
 
 ## Failure and crash timing
 
@@ -32,5 +32,13 @@ Two pieces of work happen outside the measured response-time interval:
 ## Why pool queueing affects reported latency
 
 Because the start timestamp is captured before the task begins on the blocking executor, saturation in either `blockingPoolSize` or `maximumPoolSize` surfaces directly in Gatling's response-time percentiles. In a load test, this is usually desirable: pool contention is part of the client-perceived database wait time, and keeping `blockingPoolSize` aligned with `maximumPoolSize` avoids masking pool exhaustion behind an oversized executor queue or starving connections behind an undersized thread pool.
+
+This also gives a way to read a report. If response times grow while the load on the database and its own query times stay the same, the likely cause is saturation of the plugin's pool: requests spend the extra time waiting for a thread or a connection, not in the database.
+
+## How slow checks delay other requests
+
+Checks run on the same blocking thread that executed the query, after the connection has gone back to HikariCP. The thread takes no new work until they finish. While other threads are free, this goes unnoticed. Once all `blockingPoolSize` threads are busy, queued requests also wait for the checks ahead of them, and that wait is part of their response time.
+
+For example, with a single blocking thread, a one-second check adds nothing to its own request, but a request queued behind it reports about one second more. Expensive predicates can therefore look like a slow database, even though each check is outside the window of the request it belongs to.
 
 For tuning `blockingPoolSize`, `maximumPoolSize`, and `queryTimeout`, see [How to size the pool, set timeouts, and triage database failures safely](../how-to/configure-pool-and-debug-logging.md).

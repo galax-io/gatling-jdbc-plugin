@@ -160,6 +160,8 @@ Each JDBC action starts the Gatling clock **after** session EL resolution and id
 - **Included**: blocking thread-pool queue wait, HikariCP `getConnection` acquisition, placeholder interpolation and statement preparation, database execution, `ResultSet` reading/draining (`maxRows` enforcement and LOB detachment), and connection/statement cleanup.
 - **Excluded**: Gatling EL resolution (`#{...}`), SQL identifier validation, and `.check(...)` predicate evaluation on materialized rows (the end timestamp is recorded before checks run). For `rawCall`, call-syntax checks (`UnnamedReturnValueException`, unclosed `{`, and IN/OUT parameter mismatches) run inside the timed database task before acquiring a connection, producing a timed `KO` rather than a pre-clock failure.
 
+If response times grow while the load on the database stays the same, suspect a saturated plugin pool: requests are waiting for a free thread or connection. Checks run on the same threads, so a slow check is not counted in its own request but can delay the requests queued behind it.
+
 See [About JDBC response time measurement](docs/explanation/response-time-measurement.md) for the full breakdown, including error and crash timing.
 
 ## Key Release Notes (`1.3.0` – `1.5.0`)
