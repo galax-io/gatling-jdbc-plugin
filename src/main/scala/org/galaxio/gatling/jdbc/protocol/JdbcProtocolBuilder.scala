@@ -3,6 +3,7 @@ package org.galaxio.gatling.jdbc.protocol
 import com.zaxxer.hikari.HikariConfig
 import io.gatling.core.protocol.Protocol
 
+import scala.annotation.nowarn
 import scala.concurrent.duration._
 
 case object JdbcProtocolBuilderBase {
@@ -20,11 +21,13 @@ case class JdbcProtocolBuilderUsernameStep(url: String) {
 
 case class JdbcProtocolBuilderPasswordStep(url: String, username: String) {
 
+  @nowarn("cat=deprecation")
   def password(newValue: String): JdbcProtocolBuilderConnectionSettingsStep =
     JdbcProtocolBuilderConnectionSettingsStep(url, username, newValue)
 
 }
 
+@deprecated("The single-pool builder will be replaced in gatling-jdbc-plugin 2.0.0", "1.9.0")
 final case class JdbcProtocolBuilderConnectionSettingsStep(
     url: String,
     username: String,

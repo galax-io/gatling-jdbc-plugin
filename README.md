@@ -26,6 +26,18 @@ Full documentation lives in [docs/](docs/README.md) following the Diátaxis stru
 
 > **Branch strategy:** `main` targets Gatling `3.13.x` and Java 17+. See [Compatibility, Dependencies, and Behavior Changes Reference](docs/reference/compatibility-and-versions.md).
 
+## Deprecations in 1.9.0
+
+The 1.x API will be replaced in 2.0.0, and 1.9.0 marks it as deprecated: the Scala `Predef` / `JdbcDsl`, `allResults`,
+`allRecordsCheck`, the single-pool connection builder, and the whole `org.galaxio.gatling.javaapi` facade (marked for
+removal). 2.0.0 is not released yet, so there is nothing to migrate to now: the 1.x API keeps working.
+
+If your build fails on warnings, silence these until you move to 2.0.0:
+
+- Scala: `scalacOptions += "-Wconf:cat=deprecation&origin=org\\.galaxio\\.gatling\\..*:s"`
+- Java: `@SuppressWarnings("removal")` on the class that uses the facade
+- Kotlin: `@file:Suppress("DEPRECATION")`
+
 ## Installation
 
 ### Scala (sbt)

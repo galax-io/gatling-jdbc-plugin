@@ -58,8 +58,10 @@ trait JdbcCheckSupport {
     displayActualValue = true,
   )
 
+  @deprecated("The 1.x result checks will be replaced in gatling-jdbc-plugin 2.0.0", "1.9.0")
   val allResults: CheckBuilder.Find.Default[JdbcAllRecordCheckType, AllRecordResult, AllRecordResult] = AllRecordResults
 
+  @deprecated("The 1.x result checks will be replaced in gatling-jdbc-plugin 2.0.0", "1.9.0")
   val allRecordsCheck: JdbcAllRecordsCheck.type = JdbcAllRecordsCheck
 
 }
