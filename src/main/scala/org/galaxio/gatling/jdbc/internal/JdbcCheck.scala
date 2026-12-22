@@ -10,6 +10,7 @@ import org.galaxio.gatling.javaapi.check._
 import org.galaxio.gatling.jdbc.JdbcCheck
 import org.galaxio.gatling.jdbc.check.JdbcCheckSupport
 
+import scala.annotation.nowarn
 import scala.jdk.CollectionConverters.CollectionHasAsScala
 
 object JdbcCheck extends JdbcCheckSupport {
@@ -23,6 +24,7 @@ object JdbcCheck extends JdbcCheckSupport {
     }
   }
 
+  @nowarn("cat=deprecation")
   def results(): Final[JdbcAllRecordCheckType, AllRecordResult] =
     find2Final(allResults)
 

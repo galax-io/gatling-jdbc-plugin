@@ -6,6 +6,7 @@ import org.galaxio.gatling.jdbc.actions.actions._
 import org.galaxio.gatling.jdbc.check.JdbcCheckSupport
 import org.galaxio.gatling.jdbc.protocol._
 
+@deprecated("The 1.x DSL will be replaced in gatling-jdbc-plugin 2.0.0", "1.9.0")
 trait JdbcDsl extends JdbcCheckSupport {
   def DB: JdbcProtocolBuilderBase.type                                                   = JdbcProtocolBuilderBase
   def jdbc(name: Expression[String]): DBBaseAction                                       = DBBaseAction(name)

@@ -11,7 +11,12 @@ import java.util.Map;
  * <p>{@code params(Map)} and {@code outParams(Map)} are optional, and each replaces the earlier
  * one. The text sets the position of every argument, so the order of the {@code Map} does not
  * matter here, and {@code Map.of} is fine.
+ *
+ * @deprecated the {@code org.galaxio.gatling.javaapi} facade will be replaced by
+ *             {@code org.galaxio.gatling.jdbc.javaapi} in gatling-jdbc-plugin 2.0.0.
  */
+@Deprecated(since = "1.9.0", forRemoval = true)
+@SuppressWarnings("removal")
 public final class RawCallActionBuilder implements ActionBuilder {
     private final org.galaxio.gatling.jdbc.actions.actions.RawCallActionBuilder wrapped;
 
