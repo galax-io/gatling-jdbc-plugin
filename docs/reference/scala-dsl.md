@@ -71,6 +71,7 @@ jdbc("find active user")
 ### `Columns`
 
 - **Signature**: `case class Columns(names: String*)`
+- **Import**: `org.galaxio.gatling.jdbc.actions.actions.Columns` (`Predef` does not export it)
 - **Parameters**: Column names validated against `SqlIdentifier.validate` at execution time.
 
 ### `DBInsertActionValuesStep`
