@@ -51,6 +51,7 @@ Create `JdbcSimulation.scala` under `src/test/scala/` with schema creation, an i
 ```scala
 import io.gatling.core.Predef._
 import org.galaxio.gatling.jdbc.Predef._
+import org.galaxio.gatling.jdbc.actions.actions.Columns
 
 import java.util.concurrent.atomic.AtomicLong
 import scala.concurrent.duration._
@@ -62,6 +63,7 @@ class JdbcSimulation extends Simulation {
     .password("")
     .maximumPoolSize(23)
     .connectionTimeout(2.minute)
+    .protocolBuilder
 
   val counter = new AtomicLong(1)
   val feeder  = Iterator.continually(Map("i" -> counter.getAndIncrement()))

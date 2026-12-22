@@ -91,6 +91,7 @@ class JdbcSimulation extends Simulation {
     .username("test")
     .password("test")
     .maximumPoolSize(10)
+    .protocolBuilder
 
   val scn = scenario("JDBC Query")
     .exec(

@@ -9,6 +9,8 @@ Use `jdbc(...).batch(...)` to combine `insertInto(...)` and `update(...)` operat
 **Scala:**
 
 ```scala
+import org.galaxio.gatling.jdbc.actions.actions.Columns
+
 jdbc("provision and update user").batch(
   insertInto("users", Columns("id", "name", "status"))
     .values("id" -> "#{userId}", "name" -> "#{userName}", "status" -> "NEW"),
