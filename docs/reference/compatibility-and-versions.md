@@ -23,12 +23,23 @@ Runtime compatibility, dependency baseline, and documented behavior changes for 
 
 ## Documented behavior changes by release
 
-### Next release (after 1.7.0)
+### Next release (after 1.8.0)
+
+- **1.x API deprecated**: the Scala `Predef` / `JdbcDsl`, `allResults`, `allRecordsCheck`, the single-pool connection builder (`JdbcProtocolBuilderConnectionSettingsStep`) and the whole `org.galaxio.gatling.javaapi` facade (`forRemoval`) are marked deprecated, ahead of their replacement in 2.0.0. 2.0.0 is not released, so there is nothing to migrate to yet and the 1.x API keeps working. Builds that fail on warnings: see [Deprecations](../../README.md#deprecations-in-the-next-release-190).
+
+### Since 1.8.0
 
 - **Typed parameters**: `BigDecimal`, `java.sql.Timestamp`, `java.sql.Date` and `java.sql.Time` are bound with their own JDBC setters instead of as text, and `UUID` is bound with `setObject` on prepared statements too. A query that compares such a value with a character column needs the text binding, as PostgreSQL has no `varchar = uuid` operator: pass the value as a string (`uuid.toString`).
 - **`rawCall`**: `jdbc(name).rawCall(text)` in Scala, Java and Kotlin executes a call written by the user, including the JDBC escape forms `{call f(…)}` and `{ {r} = call f(…) }`; `{name}` placeholders are bound by name. On PostgreSQL this is how a function with OUT parameters is called.
+- **Settings after `hikariConfig`**: `queryTimeout` and `blockingPoolSize` can be chained after `DB.hikariConfig(cfg)` (`DB().hikariConfig(cfg)` in Java and Kotlin).
 - **Ordered Java call chain**: `call(...).param(name, value)` and `.outParam(name, type)`; the Java overloads `params(Map)` and `outParams(Map)` of `call` are deprecated, because `Map.of` keeps no order. Builds that fail on deprecation warnings (`-Werror`) need the new methods.
 - **`call` with OUT parameters only**: the generated text no longer starts the argument list with a comma (`CALL p (o =>{o})` instead of `CALL p (, o =>{o})`, which PostgreSQL rejected).
+
+### Since 1.6.0
+
+- **`all()` in the Java batch update**: `update(table).set(...).all()` updates every row from Java and Kotlin, as `.all` does in Scala.
+- **Unbound placeholder**: a `{name}` without a value, in a statement that has other parameters, fails with `IllegalArgumentException` naming the placeholder. The report shows the exception class; the name is in the `DEBUG` log of `org.galaxio.gatling.jdbc.actions.ActionBase`.
+- **Braces in literals and comments**: `{...}` inside a string literal, a quoted identifier or a SQL comment is not read as a placeholder.
 
 ### Since 1.5.0
 

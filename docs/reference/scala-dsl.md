@@ -4,6 +4,8 @@ Reference for `org.galaxio.gatling.jdbc.Predef`, `org.galaxio.gatling.jdbc.JdbcD
 
 For protocol configuration, see [Protocol and Pool Configuration Reference](protocol.md). For checks, see [Checks, Results, and Diagnostics](checks-and-results.md).
 
+> The next release (1.9.0, not released yet) marks `Predef` / `JdbcDsl`, `allResults`, `allRecordsCheck` and the single-pool connection builder deprecated. See [behavior changes](compatibility-and-versions.md#next-release-after-180).
+
 ## Imports
 
 ```scala

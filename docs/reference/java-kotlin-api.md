@@ -4,6 +4,8 @@ Reference for `org.galaxio.gatling.javaapi.JdbcDsl`, `org.galaxio.gatling.javaap
 
 For protocol configuration, see [Protocol and Pool Configuration Reference](protocol.md). For checks and diagnostics, see [Checks, Results, and Diagnostics](checks-and-results.md).
 
+> The next release (1.9.0, not released yet) marks the whole `org.galaxio.gatling.javaapi` facade deprecated, for removal. See [behavior changes](compatibility-and-versions.md#next-release-after-180).
+
 ## Imports
 
 **Java:**
