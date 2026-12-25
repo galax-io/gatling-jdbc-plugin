@@ -94,9 +94,14 @@ Prefer the smallest clear change that respects the language and the surrounding 
   premature abstraction in public APIs.
 - No control-flow-by-exception, no dead code, no duplicated code, and no opportunistic
   refactors outside the stated scope of a change.
-- Comments MUST be used strictly for documentation (public API docs, docstrings, generated or
-  contract documentation), and say why, not what. They MUST NEVER explain hacks, workarounds,
-  or unclear code — fix the underlying code or design instead.
+- **Documentation-only comments:** Code comments MUST be used strictly for documentation
+  attached to packages or declarations (public API docs, docstrings, generated or contract
+  documentation) and mandatory tool directives (`// Deprecated:`, `//nolint:` with reason,
+  `//go:`, `# shellcheck disable=`, action SHA version pins, or compiler-warning suppressions).
+  Explanatory comments inside function, method, or test bodies — whether explaining what or
+  why, or excusing hacks, workarounds, or unclear code — are FORBIDDEN: fix the underlying
+  code or design so it is self-explanatory. Where code you change holds such a comment, remove
+  it and rework the code it excuses.
 
 Rationale: A load-testing plugin must stay readable and predictable; cleverness that
 obscures blocking or resource behavior is a liability, not an asset.
@@ -138,4 +143,4 @@ Rationale: Maven Central is immutable; a wrong release cannot be taken back.
 - A plan's Constitution Check names only the principles the change touches.
 - Added complexity MUST be justified against a simpler rejected alternative.
 
-**Version**: 3.0.0 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-12-13
+**Version**: 3.1.0 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-12-25
