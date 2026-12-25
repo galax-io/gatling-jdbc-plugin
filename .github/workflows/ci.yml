@@ -107,6 +107,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       # sbt 2.0.9 (project/build.properties) needs JDK 17+. Only the Coursier
       # dependency cache is restored: sbt 2 caches task results and runs tests
