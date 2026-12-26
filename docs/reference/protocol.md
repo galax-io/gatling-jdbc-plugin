@@ -2,6 +2,8 @@
 
 Reference for configuring the Gatling JDBC protocol (`org.galaxio.gatling.jdbc.protocol` and `org.galaxio.gatling.javaapi.protocol`).
 
+> The next release (1.9.0, not released yet) marks `JdbcProtocolBuilderConnectionSettingsStep` (the single-pool URL builder) and the whole `org.galaxio.gatling.javaapi.protocol` package deprecated (`forRemoval` in Java). `org.galaxio.gatling.jdbc.protocol.JdbcProtocolBuilder` is not deprecated. See [behavior changes](compatibility-and-versions.md#next-release-after-180).
+
 ## Entry points
 
 ### Scala: `DB` (`JdbcProtocolBuilderBase`)
@@ -22,7 +24,7 @@ Reference for configuring the Gatling JDBC protocol (`org.galaxio.gatling.jdbc.p
 
 - **Parameters**: `cfg: com.zaxxer.hikari.HikariConfig`
 - **Defaults**: Sets `blockingPoolSize` to `cfg.getMaximumPoolSize` and `queryTimeout` to `None`.
-- **Chain methods**: `queryTimeout(FiniteDuration)` (`java.time.Duration` in Java/Kotlin) and `blockingPoolSize(Int)` return the `JdbcProtocolBuilder` and replace the defaults; `blockingPoolSize` does not change `cfg.getMaximumPoolSize`. A negative `queryTimeout` throws `IllegalArgumentException`, as on the URL builder. The timeout is passed to the JDBC driver: whether a hung query is really interrupted depends on the driver.
+- **Chain methods**: `queryTimeout(FiniteDuration)` (`java.time.Duration` in Java/Kotlin) and `blockingPoolSize(Int)` (`int` in Java/Kotlin) return the `JdbcProtocolBuilder` and replace the defaults; `blockingPoolSize` does not change `cfg.getMaximumPoolSize`. As on the URL builder, a negative `queryTimeout` throws `IllegalArgumentException`, zero disables the timeout (`setQueryTimeout(0)`), and positive sub-second values round up to `1` second. The timeout is passed to the JDBC driver: whether a hung query is really interrupted depends on the driver.
 - **Errors**: Throws `IllegalArgumentException` at protocol initialization if `cfg.isAutoCommit` is `false`.
 
 **Example (Scala):**

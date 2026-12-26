@@ -2,6 +2,8 @@
 
 Reference for query checks, JDBC result-set materialization, SQL identifier validation, and KO error reporting.
 
+> The next release (1.9.0, not released yet) marks Scala `allResults` and `allRecordsCheck`, and the `org.galaxio.gatling.javaapi` check entry points (`JdbcDsl` and `simpleCheckType`), deprecated (`forRemoval` in Java). See [behavior changes](compatibility-and-versions.md#next-release-after-180).
+
 ## Checks (`JdbcCheckSupport`, `JdbcDsl`)
 
 `JdbcCheck` is `io.gatling.core.check.Check[List[Map[String, Any]]]` (`AllRecordResult = List[Map[String, Any]]`). Only `QueryActionBuilder` (`query` and `queryP`) supports checks.

@@ -179,9 +179,11 @@ If response times grow while the load on the database stays the same, suspect a 
 
 See [About JDBC response time measurement](docs/explanation/response-time-measurement.md) for the full breakdown, including error and crash timing.
 
-## Key Release Notes (`1.3.0` – `1.5.0`)
+## Key Release Notes (`1.3.0` – `1.8.0`)
 
-- **1.5.0**: Literal `"NULL"` strings are bound as text (`NullParam` / JVM `null` produce SQL `NULL`); `where(String)` rejects `#{...}` EL at build time in favor of parameterized `where(clause, params)`; KO messages in reports are structured and value-free (enable `DEBUG` on `org.galaxio.gatling.jdbc.actions.ActionBase` for raw driver prose); credentials in URLs and `toString` are masked.
+- **1.8.0**: `BigDecimal`, `java.sql.Timestamp`, `java.sql.Date`, and `java.sql.Time` bind with their dedicated JDBC setters and `UUID` binds with `setObject` on prepared statements too (pass a string when comparing with a character column); `rawCall` runs user-authored call text (including JDBC escape forms) with named `{name}` placeholders; `queryTimeout` and `blockingPoolSize` chain after `hikariConfig`; Java `call` adds ordered `.param(...)` / `.outParam(...)` (deprecating `params(Map)` / `outParams(Map)`); `call` with OUT parameters only no longer emits a leading comma.
+- **1.6.0**: `update(table).set(...).all()` added to the Java/Kotlin batch API; unbound `{name}` placeholders fail with `IllegalArgumentException` naming the placeholder (visible in `DEBUG` on `org.galaxio.gatling.jdbc.actions.ActionBase`); `{...}` inside string literals, quoted identifiers, and SQL comments are not parsed as placeholders.
+- **1.5.0**: Literal `"NULL"` strings are bound as text (`NullParam` / JVM `null` produce SQL `NULL`); `where(String)` rejects `#{...}` EL at build time in favor of parameterized `where(clause, params)`; KO messages in reports are structured and value-free (enable `DEBUG` on `org.galaxio.gatling.jdbc.actions.ActionBase` for raw driver prose); `toString` masks `password` and URL credentials, and startup warnings flag URL-embedded credentials and secret-like `dataSourceProperties` names.
 - **1.4.0**: No-check queries stream and discard rows; `QueryActionBuilder.maxRows(n)` caps rows; result maps use `getColumnLabel` and fail on duplicate labels; `Blob`/`Clob`/`SQLXML`/`Array` values are detached; `autoCommit=false` is rejected at startup.
 - **1.3.0**: Java `QueryActionBuilder.check(...)` returns a new immutable builder; `batch(...)` preserves declared order and groups only adjacent identical SQL statements.
 

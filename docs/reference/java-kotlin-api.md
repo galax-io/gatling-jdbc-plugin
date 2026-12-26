@@ -111,7 +111,7 @@ Both are optional, and the order of the maps does not matter. The request fails 
 
 ## Batch actions (`BatchAction` implementations)
 
-`BatchAction` is implemented by `BatchInsertBaseAction`, `BatchInsertAction`, `BatchUpdateBaseAction`, `BatchUpdateAction`, and `BatchParameterizedUpdateAction`.
+`BatchAction` is implemented by `BatchInsertBaseAction`, `BatchInsertAction`, `BatchUpdateBaseAction`, `BatchUpdateAction`, and `BatchParameterizedUpdateAction` (only `BatchInsertAction`, `BatchUpdateAction`, and `BatchParameterizedUpdateAction` are accepted by `batch(...)`).
 
 ### `BatchInsertBaseAction`
 

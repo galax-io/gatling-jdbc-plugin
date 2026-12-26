@@ -31,7 +31,7 @@ Virtual-user execution remains asynchronous from Gatling's perspective: an actio
 
 The plugin separates user-facing builders from database execution:
 
-- **Scala DSL (`org.galaxio.gatling.jdbc`)** and **Java/Kotlin facade (`org.galaxio.gatling.javaapi`)** provide language-idiomatic builders. Rather than reimplementing database logic in Java, the `javaapi` facade delegates to the Scala builders while preserving JVM parameter types (`Integer`, `Long`, `UUID`, `LocalDateTime`, `null`) instead of converting them to strings.
+- **Scala DSL (`org.galaxio.gatling.jdbc`)** and **Java/Kotlin facade (`org.galaxio.gatling.javaapi`)** provide language-idiomatic builders. Rather than reimplementing database logic in Java, the `javaapi` facade delegates to the Scala builders while preserving JVM parameter types (`Integer`, `Long`, `Double`, `Boolean`, `BigDecimal`, `UUID`, `LocalDateTime`, `java.sql.Timestamp`, `java.sql.Date`, `java.sql.Time`, `null`) instead of converting them to strings.
 - **Action layer** resolves Gatling EL expressions from the virtual user's `Session`, validates SQL identifiers, starts the request clock, and handles `OK`/`KO` reporting and session continuation.
 - **Database execution layer** manages placeholder interpolation (`{name}` to `?`), statement preparation, `queryTimeout` configuration, transaction scoping for batches and discard drains, LOB detachment (`Blob`, `Clob`, `SQLXML`, `Array`) while the `ResultSet` is open, and deterministic resource closing.
 
