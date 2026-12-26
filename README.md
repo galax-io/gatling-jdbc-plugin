@@ -179,9 +179,11 @@ If response times grow while the load on the database stays the same, suspect a 
 
 See [About JDBC response time measurement](docs/explanation/response-time-measurement.md) for the full breakdown, including error and crash timing.
 
-## Key Release Notes (`1.3.0` – `1.5.0`)
+## Key Release Notes (`1.3.0` – `1.8.0`)
 
-- **1.5.0**: Literal `"NULL"` strings are bound as text (`NullParam` / JVM `null` produce SQL `NULL`); `where(String)` rejects `#{...}` EL at build time in favor of parameterized `where(clause, params)`; KO messages in reports are structured and value-free (enable `DEBUG` on `org.galaxio.gatling.jdbc.actions.ActionBase` for raw driver prose); credentials in URLs and `toString` are masked.
+- **1.8.0**: `BigDecimal`, `java.sql.Timestamp`, `java.sql.Date`, and `java.sql.Time` bind with their dedicated JDBC setters and `UUID` binds with `setObject` on prepared statements too (pass a string when comparing with a character column); `rawCall` runs user-authored call text (including JDBC escape forms) with named `{name}` placeholders; `queryTimeout` and `blockingPoolSize` chain after `hikariConfig`; Java `call` adds ordered `.param(...)` / `.outParam(...)` (deprecating `params(Map)` / `outParams(Map)`); `call` with OUT parameters only no longer emits a leading comma.
+- **1.6.0**: `update(table).set(...).all()` added to the Java/Kotlin batch API; unbound `{name}` placeholders fail with `IllegalArgumentException` naming the placeholder (visible in `DEBUG` on `org.galaxio.gatling.jdbc.actions.ActionBase`); `{...}` inside string literals, quoted identifiers, and SQL comments are not parsed as placeholders.
+- **1.5.0**: Literal `"NULL"` strings are bound as text (`NullParam` / JVM `null` produce SQL `NULL`); `where(String)` rejects `#{...}` EL at build time in favor of parameterized `where(clause, params)`; KO messages in reports are structured and value-free (enable `DEBUG` on `org.galaxio.gatling.jdbc.actions.ActionBase` for raw driver prose); `toString` masks `password` and URL credentials, and startup warnings flag URL-embedded credentials and secret-like `dataSourceProperties` names.
 - **1.4.0**: No-check queries stream and discard rows; `QueryActionBuilder.maxRows(n)` caps rows; result maps use `getColumnLabel` and fail on duplicate labels; `Blob`/`Clob`/`SQLXML`/`Array` values are detached; `autoCommit=false` is rejected at startup.
 - **1.3.0**: Java `QueryActionBuilder.check(...)` returns a new immutable builder; `batch(...)` preserves declared order and groups only adjacent identical SQL statements.
 
@@ -192,35 +194,6 @@ See [Compatibility, Dependencies, and Behavior Changes Reference](docs/reference
 - [Scala](src/test/scala/org/galaxio/performance/jdbc/test)
 - [Java](src/test/java/org/galaxio/performance/jdbc/test)
 - [Kotlin](src/test/kotlin/org/galaxio/performance/jdbc/test)
-
-## Contributing
-
-```bash
-# Check formatting
-sbt scalafmtCheckAll scalafmtSbtCheck
-
-# Format code
-sbt scalafmtAll scalafmtSbt
-
-# Compile
-sbt clean compile
-
-# Run all tests (PostgreSQL integration tests require Docker)
-sbt test
-
-# Run the example simulation on H2
-sbt "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest"
-
-# Check binary compatibility, the API docs and the coverage floors
-sbt mimaReportBinaryIssues
-sbt doc
-sbt coverage "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest" test coverageReport coverageOff
-
-# Run the shell suites
-rc=0; for t in scripts/*_test.sh .githooks/*_test.sh; do bash "$t" || rc=1; done; [ "$rc" = 0 ]
-```
-
-Turn the hooks on once per clone: `brew install lefthook sbt ktlint shfmt`, then `scripts/install-hooks.sh`. The commit hook runs the jobs of `lefthook.yml`, and CI checks the same.
 
 ## License
 

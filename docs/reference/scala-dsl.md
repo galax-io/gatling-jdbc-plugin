@@ -116,8 +116,8 @@ jdbc("create table")
 - **Parameters**: `ps` — OUT parameter name to `java.sql.Types` SQL type code pairs.
 - **Generated SQL**:
   - Without `outParams`: `CALL <procedureName> ({in1},{in2},...)`
-  - With `outParams`: `CALL <procedureName> ({in1},{in2},..., out1 =>{out1}, ...)`
-  - With `outParams` and no IN parameters: `CALL <procedureName> (out1 =>{out1}, ...)`
+  - With `outParams`: `CALL <procedureName> ({in1},{in2}, out1 =>{out1},out2 =>{out2})`
+  - With `outParams` and no IN parameters: `CALL <procedureName> (out1 =>{out1},out2 =>{out2})`
   - On PostgreSQL, list `outParams` in the order the procedure declares them: the driver hands the values out by position.
 - **Session output**: Each OUT parameter value returned by `CallableStatement.getObject` is stored in the Gatling `Session` under its parameter name (accessible via `#{outParamName}`).
 - **Errors**:

@@ -8,7 +8,7 @@ Technical reference for `galax-io/gatling-jdbc-plugin`, organized by public API 
 - [Scala DSL](scala-dsl.md) — `org.galaxio.gatling.jdbc` entry points, action builders, batch operations, `Columns`, `SQL`, and `ParamVal` types.
 - [Java and Kotlin API](java-kotlin-api.md) — `org.galaxio.gatling.javaapi` facade classes, method signatures, parameter type preservation, and `simpleCheckType`.
 - [Checks, Results, and Diagnostics](checks-and-results.md) — Query check builders, row mapping, LOB detachment, `maxRows`, identifier grammar, and KO error formatting.
-- [Compatibility, Dependencies, and Behavior Changes](compatibility-and-versions.md) — Build/runtime toolchain versions and documented behavior changes across 1.3.0, 1.4.0, and 1.5.0.
+- [Compatibility, Dependencies, and Behavior Changes](compatibility-and-versions.md) — Build/runtime toolchain versions and documented behavior changes across 1.3.0 through 1.8.0, and deprecations for 1.9.0.
 
 ## Package map
 

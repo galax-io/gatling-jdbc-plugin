@@ -143,8 +143,3 @@ For a full working Scala example in this repository, see [package.scala](../../s
 
 - Learn how to write parameterized queries and checks for your own tables in [How to query data safely and assert results under load](../how-to/run-parameterized-queries-and-checks.md).
 - Explore all Scala DSL methods in [Scala DSL Reference](../reference/scala-dsl.md).
-
-## Next steps
-
-- Learn how to write parameterized queries and checks for your own tables in [How to query data safely and assert results under load](../how-to/run-parameterized-queries-and-checks.md).
-- Explore all Scala DSL methods in [Scala DSL Reference](../reference/scala-dsl.md).
