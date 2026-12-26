@@ -195,22 +195,6 @@ See [Compatibility, Dependencies, and Behavior Changes Reference](docs/reference
 - [Java](src/test/java/org/galaxio/performance/jdbc/test)
 - [Kotlin](src/test/kotlin/org/galaxio/performance/jdbc/test)
 
-## Contributing
-
-```bash
-# Check formatting
-sbt scalafmtCheckAll scalafmtSbtCheck
-
-# Format code
-sbt scalafmtAll scalafmtSbt
-
-# Compile
-sbt clean compile
-
-# Run all tests (PostgreSQL integration tests require Docker)
-sbt test
-```
-
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) for details.

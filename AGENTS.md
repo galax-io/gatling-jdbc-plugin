@@ -10,20 +10,6 @@ Principal Engineer: Scala, Java and Kotlin, Gatling plugin design, JDBC and conn
 
 Scala 2.13.18 on sbt 2.0.12, Java 17+ (CI: Temurin 17), Gatling 3.13.5 (`Provided`). HikariCP; a Java API facade (`javaapi`) usable from Kotlin; ScalaTest, H2 and PostgreSQL via Testcontainers, scoverage, MiMa.
 
-## Commands
-
-```bash
-# hooks         scripts/install-hooks.sh once per clone (brew install lefthook sbt ktlint shfmt); the hook runs lefthook.yml, CI checks the same
-# install       sbt update Test/compile scalafmtCheckAll scalafmtSbtCheck mimaReportBinaryIssues coverage update coverageOff
-# test          sbt test
-# release-check sbt clean compile test
-# release-check sbt mimaReportBinaryIssues
-# release-check sbt doc
-# release-check sbt coverage "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest" test coverageReport coverageOff
-```
-
-A change is done when the tests above pass and the jobs of `lefthook.yml`, the formatters and linters, find nothing; run them by hand where the hook does not run. The `# release-check` lines are what the release checks besides: run one when the change touches what it checks.
-
 ## Structure
 
 `src/main/scala/org/galaxio/gatling/jdbc/` -> the Scala DSL and runtime: `protocol/` protocol model, builders, Gatling wiring and connection settings, `actions/` query, insert, batch, raw SQL and stored-procedure actions and builders, `db/` JDBC client, blocking execution, statements, resource handling and SQL helpers, `check/` and `internal/` check materialization, result extraction and DSL helpers; `src/main/java/org/galaxio/gatling/javaapi/` -> the Java/Kotlin facade; `src/test/{scala,java,kotlin}/` -> regression, integration and usage coverage.
@@ -36,16 +22,16 @@ JDBC interactions are blocking and driver-dependent: review pool sizing, resourc
 
 ## Test Model
 
-The test strategy is the constitution's Principle II; this is how each layer runs.
+The test strategy is the constitution's Principle II; this is what each layer covers.
 
-| Layer | What it covers | Run |
-|---|---|---|
-| unit and H2 | specs under `src/test/scala/org/galaxio/gatling/jdbc/`, the database paths against in-memory H2 | `sbt test` |
-| PostgreSQL | real PostgreSQL through Testcontainers (`PostgreSQLIntegrationSpec`); needs Docker | `sbt test` |
-| Gatling example | `DebugTest`, the whole DSL in a simulation on H2 | `sbt "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest"` |
-| coverage | floors of 80 percent statement and 82 percent branch in `build.sbt` | `sbt coverage "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest" test coverageReport coverageOff` |
-| binary compatibility | MiMa against `mimaPreviousArtifacts` in `build.sbt` | `sbt mimaReportBinaryIssues` |
-| shell | hermetic bash suites of the scripts and git hooks | `bash <suite>` for each `scripts/*_test.sh` and `.githooks/*_test.sh` |
+| Layer | What it covers |
+|---|---|
+| unit and H2 | specs under `src/test/scala/org/galaxio/gatling/jdbc/`, the database paths against in-memory H2 |
+| PostgreSQL | real PostgreSQL through Testcontainers (`PostgreSQLIntegrationSpec`); needs Docker |
+| Gatling example | `DebugTest`, the whole DSL in a simulation on H2 |
+| coverage | floors of 80 percent statement and 82 percent branch in `build.sbt` |
+| binary compatibility | MiMa against `mimaPreviousArtifacts` in `build.sbt` |
+| shell | hermetic bash suites of the scripts and git hooks |
 
 On sbt 2 `sbt test` is incremental (`testQuick`): it runs what its cache does not already hold as passed, so a success can mean that no test ran. CI restores no sbt task cache.
 
