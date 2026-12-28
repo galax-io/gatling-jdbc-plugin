@@ -36,8 +36,8 @@ now: the 1.x API keeps working.
 If your build fails on warnings, silence these until you move to 2.0.0:
 
 - Scala: `scalacOptions += "-Wconf:cat=deprecation&origin=org\\.galaxio\\.gatling\\..*:s"`
-- Java: pass `-Xlint:-removal` to `javac`; it silences every removal warning of the build. `@SuppressWarnings("removal")`
-  on the class is not enough: it does not cover the `import static ...JdbcDsl.*` line.
+- Java: `@SuppressWarnings("removal")` on the simulation class, which also covers `import static ...JdbcDsl.*`. To
+  silence every removal warning of the build, pass `-Xlint:-removal` to `javac`.
 - Kotlin: `@file:Suppress("DEPRECATION")`
 
 ## Installation

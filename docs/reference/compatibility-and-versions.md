@@ -25,7 +25,7 @@ Runtime compatibility, dependency baseline, and documented behavior changes for 
 
 ### Next release (after 1.8.0)
 
-- **1.x API deprecated**: the Scala `Predef` / `JdbcDsl`, `allResults`, `allRecordsCheck`, the single-pool connection builder (`JdbcProtocolBuilderConnectionSettingsStep`) and the whole `org.galaxio.gatling.javaapi` facade (`forRemoval`) are marked deprecated (since `1.9.0`), ahead of their replacement in 2.0.0. 2.0.0 is not released, so there is nothing to migrate to yet and the 1.x API keeps working. Builds that fail on warnings: see [Deprecations](../../README.md#deprecations-in-the-next-release-190).
+- **1.x API deprecated**: the Scala `Predef` / `JdbcDsl`, `allResults`, `allRecordsCheck`, the single-pool connection builder (`JdbcProtocolBuilderConnectionSettingsStep`) and the whole `org.galaxio.gatling.javaapi` facade (`forRemoval`; `JdbcDsl` carries the mark on its methods) are marked deprecated (since `1.9.0`), ahead of their replacement in 2.0.0. 2.0.0 is not released, so there is nothing to migrate to yet and the 1.x API keeps working. Builds that fail on warnings: see [Deprecations](../../README.md#deprecations-in-the-next-release-190).
 
 ### Since 1.8.0
 
