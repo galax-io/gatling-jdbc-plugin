@@ -39,6 +39,11 @@ class BuilderRedactionSpec extends AnyFlatSpec with Matchers {
     Redaction.redactUrl("jdbc:postgresql://host/db?applicationName=loadtest") should include("applicationName=loadtest")
   }
 
+  "redaction" should "take a missing name or URL without throwing" in {
+    Redaction.isSecretProperty(null) shouldBe false
+    Redaction.redactUrl(null) shouldBe "<null url>"
+  }
+
   "copy and apply" should "still behave as a normal case class" in {
     val s        = step()
     val recopied = s.copy(username = "other")
