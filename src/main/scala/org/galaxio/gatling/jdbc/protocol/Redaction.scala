@@ -8,8 +8,7 @@ private[jdbc] object Redaction {
   final val Mask = "*****"
 
   /** Case-insensitive substring patterns marking a property name as secret-bearing (#92). Separators are stripped first, so
-    * `api-key`/`api_key` match `apikey`. Names outside this list are the user's responsibility (documented
-    * boundary).
+    * `api-key`/`api_key` match `apikey`. Names outside this list are the user's responsibility (documented boundary).
     */
   private val SecretNamePatterns = Seq("password", "secret", "token", "passphrase", "credential", "apikey")
 
