@@ -9,6 +9,9 @@ sbt scalafmtCheckAll scalafmtSbtCheck
 # Format code
 sbt scalafmtAll scalafmtSbt
 
+# Lint (scalafix), rules in CODESTYLE.md; without --check it applies the fixes
+sbt "scalafixAll --check"
+
 # Compile
 sbt clean compile
 

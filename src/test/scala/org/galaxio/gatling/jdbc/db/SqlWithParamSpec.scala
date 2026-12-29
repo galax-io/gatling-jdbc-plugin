@@ -1,7 +1,7 @@
 package org.galaxio.gatling.jdbc.db
 
-import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.OptionValues._
+import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
 import java.time.LocalDateTime

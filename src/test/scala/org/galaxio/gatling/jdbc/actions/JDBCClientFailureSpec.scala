@@ -2,14 +2,12 @@ package org.galaxio.gatling.jdbc.actions
 
 import org.galaxio.gatling.jdbc.db.testsupport.H2
 import org.galaxio.gatling.jdbc.db.{IntParam, JDBCClient, SqlWithParam, StrParam}
+import org.h2.jdbc.JdbcSQLSyntaxErrorException
+import org.scalatest.TryValues._
 import org.scalatest.flatspec.AsyncFlatSpec
 import org.scalatest.matchers.should.Matchers
-import org.scalatest._
-import org.h2.jdbc.JdbcSQLSyntaxErrorException
 
 import java.util.concurrent.Executors
-import org.scalatest.TryValues._
-
 import scala.concurrent.Future
 
 /** Regression tests verifying that JDBCClient fails the returned Try on JDBC errors (issue #27).

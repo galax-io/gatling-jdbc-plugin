@@ -1,5 +1,7 @@
 package org.galaxio.gatling.jdbc.db
 
+import scala.annotation.tailrec
+
 /** Thrown when a table/column/procedure identifier fails [[SqlIdentifier.validate]] (#124). The full message embeds the
   * rejected `value` for DEBUG diagnostics; [[safeMessage]] is the value-free variant recorded on the KO/report path (#126, spec
   * 005 FR-007) — the rejected value is feeder-derived and must never reach shared stats/reports.
@@ -32,46 +34,44 @@ object SqlIdentifier {
     if (isValid(value)) Right(value) else Left(new InvalidSqlIdentifierException(value))
 
   def isValid(value: String): Boolean =
-    value != null && value.nonEmpty && !value.exists(ForbiddenAnywhere) && {
-      splitSegments(value) match {
-        case Some(segments) => segments.nonEmpty && segments.sizeIs <= MaxSegments && segments.forall(validSegment)
-        case None           => false
-      }
+    Option(value).exists { text =>
+      text.nonEmpty && !text.exists(ForbiddenAnywhere) &&
+      splitSegments(text).exists(segments => segments.sizeIs <= MaxSegments && segments.forall(validSegment))
     }
 
   /** Splits on `.` while treating dots inside quoted segments as data; None on structurally broken input (unbalanced quotes,
     * leading/trailing/double dots, trailing garbage after a closing quote).
     */
   private def splitSegments(value: String): Option[List[String]] = {
-    val segments = List.newBuilder[String]
-    val length   = value.length
-    var i        = 0
-    while (i < length) {
-      val start = i
-      val first = value.charAt(i)
-      if (first == '"' || first == '`') {
-        i += 1
-        var closed = false
-        while (i < length && !closed) {
-          if (value.charAt(i) == first) {
-            if (i + 1 < length && value.charAt(i + 1) == first) i += 2 // doubled quote — escaped, keep scanning
-            else { closed = true; i += 1 }
-          } else i += 1
-        }
-        if (!closed) return None
-      } else {
-        while (i < length && value.charAt(i) != '.') i += 1
+    @tailrec
+    def from(start: Int, segments: List[String]): Option[List[String]] =
+      segmentEnd(value, start).filter(_ > start) match {
+        case None      => None
+        case Some(end) =>
+          val split = value.substring(start, end) :: segments
+          if (end == value.length) Some(split.reverse)
+          else if (value.charAt(end) == '.' && end + 1 < value.length) from(end + 1, split)
+          else None
       }
-      if (i == start) return None // empty segment (leading dot or "..")
-      segments += value.substring(start, i)
-      if (i < length) {
-        if (value.charAt(i) != '.') return None // garbage after a closing quote
-        i += 1
-        if (i == length) return None            // trailing dot
-      }
-    }
-    Some(segments.result())
+
+    from(0, Nil)
   }
+
+  /** The index right after the segment that begins at `start`; None for a quoted segment that is never closed. */
+  private def segmentEnd(value: String, start: Int): Option[Int] =
+    value.charAt(start) match {
+      case quote @ ('"' | '`') => closingQuoteEnd(value, quote, start + 1)
+      case _                   => Some(value.indexOf('.', start)).filter(_ >= 0).orElse(Some(value.length))
+    }
+
+  /** A doubled quote is an escaped one and does not close the segment. */
+  @tailrec
+  private def closingQuoteEnd(value: String, quote: Char, from: Int): Option[Int] =
+    value.indexOf(quote.toInt, from) match {
+      case -1                                                           => None
+      case at if at + 1 < value.length && value.charAt(at + 1) == quote => closingQuoteEnd(value, quote, at + 2)
+      case at                                                           => Some(at + 1)
+    }
 
   private def validSegment(segment: String): Boolean =
     segment.head match {
@@ -80,10 +80,8 @@ object SqlIdentifier {
       case _   => UnquotedPattern.matches(segment)
     }
 
-  private def validQuoted(segment: String, quote: Char): Boolean = {
-    if (segment.length < 3 || segment.last != quote) return false
-    val body = segment.substring(1, segment.length - 1)
-    // doubling is the only escape; after removing doubled quotes no lone quote may remain
-    !body.replace(s"$quote$quote", "").contains(quote)
-  }
+  /** Doubling is the only escape: after removing doubled quotes no lone quote may remain. */
+  private def validQuoted(segment: String, quote: Char): Boolean =
+    segment.length >= 3 && segment.last == quote &&
+      !segment.substring(1, segment.length - 1).replace(s"$quote$quote", "").contains(quote)
 }

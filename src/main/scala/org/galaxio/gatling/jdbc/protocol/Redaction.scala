@@ -8,18 +8,17 @@ private[jdbc] object Redaction {
   final val Mask = "*****"
 
   /** Case-insensitive substring patterns marking a property name as secret-bearing (#92). Separators are stripped first, so
-    * `api-key`/`api_key` match `apikey`. Names outside this list are the user's responsibility (documented boundary).
+    * `api-key`/`api_key` match `apikey`. Lowercased with `Locale.ROOT`: a locale-sensitive lowercase (e.g. Turkish) would turn
+    * APIKEY's 'I' into dotless 'ı' and miss the pattern. Names outside this list are the user's responsibility (documented
+    * boundary).
     */
   private val SecretNamePatterns = Seq("password", "secret", "token", "passphrase", "credential", "apikey")
 
-  def isSecretProperty(name: String): Boolean = {
-    if (name == null) false
-    else {
-      // Locale.ROOT: a locale-sensitive lowercase (e.g. Turkish) would turn APIKEY's 'I' into dotless 'ı' and miss the pattern
-      val normalized = name.toLowerCase(java.util.Locale.ROOT).replace("-", "").replace("_", "")
+  def isSecretProperty(name: String): Boolean =
+    Option(name).exists { property =>
+      val normalized = property.toLowerCase(java.util.Locale.ROOT).replace("-", "").replace("_", "")
       SecretNamePatterns.exists(normalized.contains)
     }
-  }
 
   private def quote(s: String): String = java.util.regex.Matcher.quoteReplacement(s)
 
@@ -35,19 +34,17 @@ private[jdbc] object Redaction {
     * (incl. passwords with special characters), `key=value` query/property credentials (`?password=`, `;password=`), and the
     * Oracle thin `user/pass@` form. URLs without credentials pass through unchanged; never throws — this runs on logging paths.
     */
-  def redactUrl(url: String): String = {
-    if (url == null) "<null url>"
-    else {
-      var out = url
-      out = AuthorityCreds.replaceAllIn(out, m => quote(s"${m.group(1)}:$Mask@"))
-      out = UrlParam.replaceAllIn(
-        out,
-        m => quote(if (isSecretProperty(m.group(2))) s"${m.group(1)}${m.group(2)}=$Mask" else m.matched),
-      )
-      out = OracleCreds.replaceAllIn(out, m => quote(s"${m.group(1)}/$Mask@"))
-      out
+  def redactUrl(url: String): String =
+    Option(url) match {
+      case None       => "<null url>"
+      case Some(text) =>
+        val noAuthority = AuthorityCreds.replaceAllIn(text, m => quote(s"${m.group(1)}:$Mask@"))
+        val noParams    = UrlParam.replaceAllIn(
+          noAuthority,
+          m => quote(if (isSecretProperty(m.group(2))) s"${m.group(1)}${m.group(2)}=$Mask" else m.matched),
+        )
+        OracleCreds.replaceAllIn(noParams, m => quote(s"${m.group(1)}/$Mask@"))
     }
-  }
 
   private final val MaxSuppressedShown = 3
   private final val MaxMessageLength   = 512

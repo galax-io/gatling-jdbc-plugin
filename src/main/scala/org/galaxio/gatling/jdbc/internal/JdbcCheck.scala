@@ -15,12 +15,13 @@ import scala.jdk.CollectionConverters.CollectionHasAsScala
 
 object JdbcCheck extends JdbcCheckSupport {
 
+  @nowarn("cat=deprecation")
   def simpleJavaCheck(checkType: simpleCheckType): Simple[AllRecordResult] = {
     checkType match {
-      case simpleCheckType.NonEmpty    =>
-        simpleCheck(x => x.nonEmpty).asInstanceOf[Simple[AllRecordResult]]
+      case simpleCheckType.NonEmpty =>
+        simpleCheck(x => x.nonEmpty).asInstanceOf[Simple[AllRecordResult]] // scalafix:ok DisableSyntax.asInstanceOf
       case check.simpleCheckType.Empty =>
-        simpleCheck(x => x.isEmpty).asInstanceOf[Simple[AllRecordResult]]
+        simpleCheck(x => x.isEmpty).asInstanceOf[Simple[AllRecordResult]] // scalafix:ok DisableSyntax.asInstanceOf
     }
   }
 
@@ -30,10 +31,12 @@ object JdbcCheck extends JdbcCheckSupport {
 
   private def toScalaCheck(javaCheck: Object): JdbcCheck = {
     javaCheck match {
-      case simpleCheck: Simple[_]                            => simpleCheck.asInstanceOf[Simple[AllRecordResult]]
+      case simpleCheck: Simple[_]                            => simpleCheck.asInstanceOf[Simple[AllRecordResult]] // scalafix:ok DisableSyntax.asInstanceOf
       case defaultCheck: CheckBuilder.Final.Default[_, _, _] =>
         checkBuilder2JdbcCheck(
-          defaultCheck.asInstanceOf[Default[JdbcAllRecordCheckType, AllRecordResult, AllRecordResult]],
+          defaultCheck.asInstanceOf[
+            Default[JdbcAllRecordCheckType, AllRecordResult, AllRecordResult],
+          ], // scalafix:ok DisableSyntax.asInstanceOf
         )
       case unknown                                           => throw new IllegalArgumentException(s"JDBC DSL doesn't support $unknown")
     }

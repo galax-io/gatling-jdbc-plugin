@@ -1,18 +1,19 @@
 package org.galaxio.gatling.jdbc.db
 
 import com.zaxxer.hikari.HikariDataSource
+
+import java.sql.{CallableStatement, Connection, PreparedStatement, ResultSet, Statement}
+import java.util.concurrent.{ExecutorService, TimeUnit}
+import java.util.regex.Pattern
+import scala.concurrent.duration.{Duration, FiniteDuration}
+import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
+import scala.util.{Try, Using}
+
 import JDBCClient.Interpolator
 import JDBCClient.Interpolator.InterpolatorCtx
 import JDBCClient.RawCallText
 import statements._
-
-import java.sql.{CallableStatement, Connection, PreparedStatement, ResultSet, Statement}
-import java.util.regex.Pattern
-import java.util.concurrent.{ExecutorService, TimeUnit}
-import scala.concurrent.{ExecutionContext, Future}
-import scala.concurrent.duration.{Duration, FiniteDuration}
-import scala.util.control.NonFatal
-import scala.util.{Try, Using}
 
 object JDBCClient {
   object Interpolator {
@@ -35,23 +36,22 @@ object JDBCClient {
     def interpolate(sql: String): InterpolatorCtx = {
       val query         = new java.lang.StringBuilder(sql.length)
       val name          = new java.lang.StringBuilder
-      var n             = 0
-      var m             = Map.empty[String, List[Int]]
-      var inCurlyBraces = false
+      var n             = 0                            // scalafix:ok DisableSyntax.var
+      var m             = Map.empty[String, List[Int]] // scalafix:ok DisableSyntax.var
+      var inCurlyBraces = false                        // scalafix:ok DisableSyntax.var
 
       def closedBy(marker: String, from: Int): Int = sql.indexOf(marker, from) match {
         case -1  => sql.length
         case end => end + marker.length
       }
 
-      def lineEnd(from: Int): Int = {
-        var end = from
-        while (end < sql.length && sql.charAt(end) != '\n' && sql.charAt(end) != '\r') end += 1
-        end
+      def lineEnd(from: Int): Int = sql.indexWhere(c => c == '\n' || c == '\r', from) match {
+        case -1  => sql.length
+        case end => end
       }
 
-      var i = 0
-      while (i < sql.length) {
+      var i = 0 // scalafix:ok DisableSyntax.var
+      while (i < sql.length) { // scalafix:ok DisableSyntax.while
         val c = sql.charAt(i)
         if (inCurlyBraces) {
           if (c == '}') {
@@ -98,7 +98,7 @@ object JDBCClient {
       val form   = EscapeForm.matcher(text)
       val parsed =
         if (form.lookingAt()) {
-          if (form.group(1) != null) throw new UnnamedReturnValueException
+          if (Option(form.group(1)).isDefined) throw new UnnamedReturnValueException
           val rest = Interpolator.interpolate(text.substring(form.end))
           rest.copy(queryString = text.substring(0, form.end) + rest.queryString)
         } else Interpolator.interpolate(text)
@@ -231,14 +231,14 @@ class JDBCClient(pool: HikariDataSource, val blockingPool: ExecutorService, quer
       val rows   = List.newBuilder[Map[String, Any]]
       maxRows match {
         case Some(cap) =>
-          var read = 0
-          while (read < cap && rs.next()) {
+          var read = 0 // scalafix:ok DisableSyntax.var
+          while (read < cap && rs.next()) { // scalafix:ok DisableSyntax.while
             rows += record(rs, labels)
             read += 1
           }
           if (rs.next()) throw maxRowsExceeded(cap)
         case None      =>
-          while (rs.next()) rows += record(rs, labels)
+          while (rs.next()) rows += record(rs, labels) // scalafix:ok DisableSyntax.while
       }
       rows.result()
     }
@@ -268,8 +268,8 @@ class JDBCClient(pool: HikariDataSource, val blockingPool: ExecutorService, quer
           stmt.setParams(interpolatedCtx, params.toMap)
           Using.resource(stmt.executeQuery) { rs =>
             validatedResultLabels(rs)
-            var count = 0L
-            while (rs.next()) {
+            var count = 0L // scalafix:ok DisableSyntax.var
+            while (rs.next()) { // scalafix:ok DisableSyntax.while
               count += 1
               maxRows.foreach(cap => if (count > cap) throw maxRowsExceeded(cap))
             }
@@ -422,7 +422,7 @@ class JDBCClient(pool: HikariDataSource, val blockingPool: ExecutorService, quer
     */
   private class TransactionScope(connection: Connection) extends AutoCloseable {
     private val previousAutoCommit = connection.getAutoCommit
-    private var broken             = false
+    private var broken             = false // scalafix:ok DisableSyntax.var
     connection.setAutoCommit(false)
 
     /** Roll back after `primary` failed; a rollback failure is suppressed onto `primary`, never thrown. */

@@ -2,16 +2,14 @@ package org.galaxio.gatling.jdbc.javaapi
 
 import io.gatling.commons.validation.{Failure, Success}
 import io.gatling.core.session.Session
-import io.netty.channel.{ChannelFuture, ChannelPromise, EventLoop, EventLoopGroup}
+import io.netty.channel.EventLoop
 import org.galaxio.gatling.javaapi.internal.Utils
+import org.galaxio.gatling.jdbc.db.{NullParam, SQL}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
-import org.galaxio.gatling.jdbc.db.{NullParam, SQL}
-
-import java.lang.reflect.{InvocationHandler, Proxy}
-import java.util.{Map => JMap, HashMap => JHashMap, UUID}
-import java.util.concurrent.TimeUnit
+import java.lang.reflect.Proxy
+import java.util.{HashMap => JHashMap, Map => JMap, UUID}
 
 /** Regression tests for issue #26: Java/Kotlin map-based parameter helpers must preserve original runtime types instead of
   * coercing every value to String via toString().

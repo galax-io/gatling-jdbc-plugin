@@ -30,8 +30,7 @@ object JdbcProtocol {
         if (secretNames.sizeIs == 1) "y" else "ies",
         secretNames.mkString(", "),
       )
-    val url         = cfg.getJdbcUrl
-    if (url != null && Redaction.redactUrl(url) != url)
+    if (Option(cfg.getJdbcUrl).exists(url => Redaction.redactUrl(url) != url))
       log.warn(
         "The JDBC URL embeds credentials, which appear unmasked in HikariCP's own DEBUG config dump. " +
           "Prefer setUsername/setPassword (the password is masked) over credentials in the URL.",
@@ -54,7 +53,8 @@ object JdbcProtocol {
     if (!cfg.isAutoCommit) throw new IllegalArgumentException(JDBCClient.AutoCommitRequiredMessage)
 
   val jdbcProtocolKey: ProtocolKey[JdbcProtocol, JdbcComponents] = new ProtocolKey[JdbcProtocol, JdbcComponents] {
-    override def protocolClass: Class[Protocol] = classOf[JdbcProtocol].asInstanceOf[Class[Protocol]]
+    override def protocolClass: Class[Protocol] =
+      classOf[JdbcProtocol].asInstanceOf[Class[Protocol]] // scalafix:ok DisableSyntax.asInstanceOf
 
     override def defaultProtocolValue(configuration: GatlingConfiguration): JdbcProtocol =
       throw new IllegalStateException("Can't provide a default value for JdbcProtocol")

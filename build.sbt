@@ -11,6 +11,9 @@ lazy val root = (project in file("."))
   .settings(
     name                        := "gatling-jdbc-plugin",
     scalaVersion                := "2.13.18",
+    semanticdbEnabled           := true,
+    semanticdbVersion           := scalafixSemanticdb.revision,
+    Test / scalafixConfig       := Some(file(".scalafix-test.conf")),
     // Do not publish artifacts for Gatling-specific configurations (simulations/tests)
     Gatling / publishArtifact   := false,
     GatlingIt / publishArtifact := false,
@@ -32,6 +35,7 @@ lazy val root = (project in file("."))
       "-deprecation",
       "-feature",
       "-unchecked",
+      "-Wunused:imports,privates,locals,patvars",
       "-language:implicitConversions",
       "-language:higherKinds",
       "-language:existentials",

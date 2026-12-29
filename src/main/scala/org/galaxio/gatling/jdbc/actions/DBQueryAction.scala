@@ -8,8 +8,8 @@ import io.gatling.core.session.{Expression, Session}
 import io.gatling.core.stats.StatsEngine
 import io.gatling.core.structure.ScenarioContext
 import io.gatling.core.util.NameGen
-import org.galaxio.gatling.jdbc.db.SQL
 import org.galaxio.gatling.jdbc.JdbcCheck
+import org.galaxio.gatling.jdbc.db.SQL
 
 import java.util.{HashMap => JHashMap}
 import scala.util.control.NonFatal
