@@ -8,12 +8,14 @@ private[jdbc] object Redaction {
   final val Mask = "*****"
 
   /** Case-insensitive substring patterns marking a property name as secret-bearing (#92). Separators are stripped first, so
-    * `api-key`/`api_key` match `apikey`. Lowercased with `Locale.ROOT`: a locale-sensitive lowercase (e.g. Turkish) would turn
-    * APIKEY's 'I' into dotless 'ı' and miss the pattern. Names outside this list are the user's responsibility (documented
+    * `api-key`/`api_key` match `apikey`. Names outside this list are the user's responsibility (documented
     * boundary).
     */
   private val SecretNamePatterns = Seq("password", "secret", "token", "passphrase", "credential", "apikey")
 
+  /** Lowercased with `Locale.ROOT`: a locale-sensitive lowercase (e.g. Turkish) would turn APIKEY's 'I' into dotless 'ı' and
+    * miss the pattern.
+    */
   def isSecretProperty(name: String): Boolean =
     Option(name).exists { property =>
       val normalized = property.toLowerCase(java.util.Locale.ROOT).replace("-", "").replace("_", "")
