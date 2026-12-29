@@ -137,7 +137,7 @@ jobs:
       - name: Tests (including Gatling JDBC example on H2)
         run: sbt coverage "Gatling / testOnly org.galaxio.performance.jdbc.test.DebugTest" test coverageReport coverageOff
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           # sbt 2 writes reports under target/out/jvm/scala-<version>/<module>/.
           files: target/out/jvm/scala-2.13.18/gatling-jdbc-plugin/scoverage-report/scoverage.xml
