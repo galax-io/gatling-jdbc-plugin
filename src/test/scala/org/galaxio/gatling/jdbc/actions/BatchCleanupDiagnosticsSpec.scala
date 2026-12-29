@@ -4,8 +4,8 @@ import ch.qos.logback.classic.Level
 import io.gatling.commons.stats.KO
 import io.gatling.commons.validation.Success
 import org.galaxio.gatling.jdbc.actions.actions.{BatchActionBuilder, BatchUpdateAction}
-import org.galaxio.gatling.jdbc.db.testsupport.{FailingConnectionDataSource, H2, LogCapture}
 import org.galaxio.gatling.jdbc.db.JDBCClient
+import org.galaxio.gatling.jdbc.db.testsupport.{FailingConnectionDataSource, H2, LogCapture}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 

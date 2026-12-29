@@ -8,7 +8,7 @@ import io.gatling.core.controller.Controller
 import io.gatling.core.controller.throttle.Throttler
 import io.gatling.core.pause.Disabled
 import io.gatling.core.protocol.{Protocol, ProtocolComponents, ProtocolComponentsRegistry, ProtocolKey}
-import io.gatling.core.session.{GroupBlock, Session}
+import io.gatling.core.session.GroupBlock
 import io.gatling.core.stats.StatsEngine
 import io.gatling.core.structure.ScenarioContext
 import io.netty.channel.EventLoopGroup

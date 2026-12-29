@@ -2,8 +2,7 @@ package org.galaxio.gatling.jdbc.db
 
 import org.galaxio.gatling.jdbc.db.JDBCClient.Interpolator.InterpolatorCtx
 
-import java.sql.{CallableStatement, PreparedStatement, ResultSet, Statement, Timestamp}
-import scala.concurrent.{ExecutionContext, Future}
+import java.sql.{CallableStatement, PreparedStatement, Timestamp}
 
 object statements {
 

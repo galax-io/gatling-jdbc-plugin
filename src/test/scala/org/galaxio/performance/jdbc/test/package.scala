@@ -30,7 +30,7 @@ package object test {
       .toString()
 
   def randomId(suffixLen: Int = 8): String = s"${gen.nextInt(4) + 2}-${randomAlphaNum(suffixLen)}"
-  def serial                               = s"${randomNumeric(3)}-${randomNumeric(3)}-${randomNumeric(3)}"
+  def serial: String                       = s"${randomNumeric(3)}-${randomNumeric(3)}-${randomNumeric(3)}"
   def anyOf[T](vs: T*): T                  = vs(gen.nextInt(vs.size))
 
   val dataBase: JdbcProtocolBuilder = DB

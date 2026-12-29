@@ -1,6 +1,4 @@
 package org.galaxio.gatling.jdbc.db
-
-import com.zaxxer.hikari.HikariConfig
 import io.gatling.commons.stats.KO
 import io.gatling.commons.validation.Success
 import io.gatling.core.session.Expression
@@ -36,8 +34,8 @@ class RawCallSpec extends AnyFlatSpec with Matchers with LoneElement with JdbcAc
   private def rawCall(
       client: JDBCClient,
       call: String,
-      params: Seq[(String, ParamVal)] = Seq.empty,
-      outParams: Seq[(String, Int)] = Seq.empty,
+      params: Seq[(String, ParamVal)],
+      outParams: Seq[(String, Int)],
   ): Try[Map[String, Any]] = {
     var result: Try[Map[String, Any]] = null
     Await.result(client.rawCall(call, params, outParams)(r => result = r), 10.seconds)

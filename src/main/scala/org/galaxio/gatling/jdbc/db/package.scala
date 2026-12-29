@@ -3,7 +3,7 @@ package org.galaxio.gatling.jdbc
 import java.sql.ResultSet
 import java.time.LocalDateTime
 import java.util.UUID
-import scala.util.control.NonFatal
+import scala.util.Using
 
 package object db {
 
@@ -110,24 +110,11 @@ package object db {
     length.toInt
   }
 
-  /** Runs `body`, then frees the locator in a finally-equivalent path: a free failure is suppressed onto the primary copy
-    * failure (never replacing it) or thrown itself when the copy succeeded — the locator is never silently leaked.
+  /** Runs `body`, then frees the locator, as `Using` does: a free failure is suppressed onto the primary copy failure (never
+    * replacing it) or thrown itself when the copy succeeded — the locator is never silently leaked.
     */
-  private def withFreed[T](free: => Unit)(body: => T): T = {
-    var primary: Throwable = null
-    try body
-    catch {
-      case NonFatal(e) =>
-        primary = e
-        throw e
-    } finally {
-      try free
-      catch {
-        case NonFatal(freeFailure) =>
-          if (primary != null) primary.addSuppressed(freeFailure) else throw freeFailure
-      }
-    }
-  }
+  private def withFreed[T](free: => Unit)(body: => T): T =
+    Using.resource((() => free): AutoCloseable)(_ => body)
 
   implicit class ResultSetOps(val rs: ResultSet) extends AnyVal {
 

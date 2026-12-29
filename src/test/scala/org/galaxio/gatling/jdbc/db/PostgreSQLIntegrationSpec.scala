@@ -14,8 +14,8 @@ import org.testcontainers.containers.PostgreSQLContainer
 
 import java.sql.{SQLException, Types}
 import java.util.concurrent.Executors
-import scala.concurrent.{Await, Future}
 import scala.concurrent.duration.DurationInt
+import scala.concurrent.{Await, Future}
 import scala.util.Failure
 
 class PostgreSQLIntegrationSpec extends AsyncFlatSpec with Matchers with BeforeAndAfterAll with JdbcActionSpecFixture {

@@ -1,8 +1,8 @@
 package org.galaxio.gatling.jdbc.javaapi
 
 import io.gatling.commons.validation.Success
-import org.galaxio.gatling.jdbc.actions.JdbcActionSpecFixture
 import org.galaxio.gatling.javaapi.actions.{DBBaseAction, DBCallActionBuilder, RawCallActionBuilder}
+import org.galaxio.gatling.jdbc.actions.JdbcActionSpecFixture
 import org.scalatest.LoneElement
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers

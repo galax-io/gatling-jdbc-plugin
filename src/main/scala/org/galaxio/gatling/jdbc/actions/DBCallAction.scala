@@ -1,6 +1,4 @@
 package org.galaxio.gatling.jdbc.actions
-
-import io.gatling.commons.validation
 import io.gatling.commons.validation.SuccessWrapper
 import io.gatling.core.action.{Action, ChainableAction}
 import io.gatling.core.session.{Expression, Session}

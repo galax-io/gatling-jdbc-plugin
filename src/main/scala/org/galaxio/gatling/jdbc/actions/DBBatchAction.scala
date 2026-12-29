@@ -1,16 +1,17 @@
 package org.galaxio.gatling.jdbc.actions
 
 import io.gatling.commons.stats.OK
+import io.gatling.commons.validation.{SuccessWrapper, Validation}
 import io.gatling.core.action.{Action, ChainableAction}
 import io.gatling.core.session.{Expression, Session}
+import io.gatling.core.stats.StatsEngine
 import io.gatling.core.structure.ScenarioContext
 import io.gatling.core.util.NameGen
-import actions.{BatchAction, BatchInsertAction, BatchParameterizedUpdateAction, BatchUpdateAction}
-import io.gatling.commons.validation.{SuccessWrapper, Validation}
-import io.gatling.core.stats.StatsEngine
 import org.galaxio.gatling.jdbc.db._
 
 import scala.util.{Failure, Success}
+
+import actions.{BatchAction, BatchInsertAction, BatchParameterizedUpdateAction, BatchUpdateAction}
 
 final case class DBBatchAction(
     batchName: Expression[String],

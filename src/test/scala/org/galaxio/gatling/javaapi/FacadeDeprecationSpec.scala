@@ -1,14 +1,13 @@
 package org.galaxio.gatling.javaapi
 
+import org.scalatest.flatspec.AnyFlatSpec
+import org.scalatest.matchers.should.Matchers
+
 import java.io.File
 import java.lang.reflect.Modifier
 import java.net.{URI, URLClassLoader}
 import java.nio.file.{Files, Path}
-import javax.tools.{Diagnostic, DiagnosticCollector, JavaFileObject, SimpleJavaFileObject, ToolProvider}
-
-import org.scalatest.flatspec.AnyFlatSpec
-import org.scalatest.matchers.should.Matchers
-
+import javax.tools.{DiagnosticCollector, JavaFileObject, SimpleJavaFileObject, ToolProvider}
 import scala.jdk.CollectionConverters._
 
 /** The `org.galaxio.gatling.javaapi` facade is replaced in 2.0.0: every public type of it says so to javac. `JdbcDsl` says it
