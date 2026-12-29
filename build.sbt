@@ -42,3 +42,17 @@ lazy val root = (project in file("."))
       "-language:postfixOps",
     ),
   )
+
+lazy val benchmarks = (project in file("benchmarks"))
+  .enablePlugins(JmhPlugin)
+  .dependsOn(root)
+  .settings(
+    name                                  := "gatling-jdbc-plugin-benchmarks",
+    scalaVersion                          := "2.13.18",
+    publish / skip                        := true,
+    mimaFailOnNoPrevious                  := false,
+    mimaPreviousArtifacts                 := Set.empty,
+    coverageEnabled                       := false,
+    Compile / scalafix / unmanagedSources := Seq.empty,
+    libraryDependencies ++= gatlingCore.map(_.withConfigurations(Some("compile"))),
+  )
