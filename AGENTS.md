@@ -12,7 +12,7 @@ Scala 2.13.18 on sbt 2.0.12, Java 17+ (CI: Temurin 17), Gatling 3.13.5 (`Provide
 
 ## Structure
 
-`src/main/scala/org/galaxio/gatling/jdbc/` -> the Scala DSL and runtime: `protocol/` protocol model, builders, Gatling wiring and connection settings, `actions/` query, insert, batch, raw SQL and stored-procedure actions and builders, `db/` JDBC client, blocking execution, statements, resource handling and SQL helpers, `check/` and `internal/` check materialization, result extraction and DSL helpers; `src/main/java/org/galaxio/gatling/javaapi/` -> the Java/Kotlin facade; `src/test/{scala,java,kotlin}/` -> regression, integration and usage coverage.
+`src/main/scala/org/galaxio/gatling/jdbc/` -> the Scala DSL and runtime: `protocol/` protocol model, builders, Gatling wiring and connection settings, `actions/` query, insert, batch, raw SQL and stored-procedure actions and builders, `db/` JDBC client, blocking execution, statements, resource handling and SQL helpers, `check/` and `internal/` check materialization, result extraction and DSL helpers; `src/main/java/org/galaxio/gatling/javaapi/` -> the Java/Kotlin facade; `src/test/{scala,java,kotlin}/` -> regression, integration and usage coverage; `benchmarks/` -> unaggregated `sbt-jmh` subproject (`sbt "benchmarks/Jmh/run"`).
 
 ## Architecture
 

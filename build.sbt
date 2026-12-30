@@ -6,6 +6,21 @@ import Dependencies.*
 // worktrees too. (sbt-git helper; sets ThisBuild / useConsoleForROGit := true.)
 useReadableConsoleGit
 
+lazy val commonScalacOptions = Seq(
+  "-encoding",
+  "UTF-8",
+  "-Xfatal-warnings",
+  "-deprecation",
+  "-feature",
+  "-unchecked",
+  "-Wunused:imports,privates,locals,patvars",
+  "-Xlint:adapted-args",
+  "-language:implicitConversions",
+  "-language:higherKinds",
+  "-language:existentials",
+  "-language:postfixOps",
+)
+
 lazy val root = (project in file("."))
   .enablePlugins(GitVersioning, GatlingPlugin)
   .settings(
@@ -28,31 +43,22 @@ lazy val root = (project in file("."))
     Test / scalacOptions += "-Wconf:cat=deprecation&origin=org\\.galaxio\\.gatling\\..*:s",
     libraryDependencies ++= gatling ++ gatlingCore,
     libraryDependencies ++= Seq(hikari, h2jdbc, scalatest, testcontainersPg, postgresJdbc),
-    scalacOptions ++= Seq(
-      "-encoding",
-      "UTF-8",            // Option and arguments on same line
-      "-Xfatal-warnings", // New lines for each options
-      "-deprecation",
-      "-feature",
-      "-unchecked",
-      "-Wunused:imports,privates,locals,patvars",
-      "-language:implicitConversions",
-      "-language:higherKinds",
-      "-language:existentials",
-      "-language:postfixOps",
-    ),
+    scalacOptions ++= commonScalacOptions,
   )
 
 lazy val benchmarks = (project in file("benchmarks"))
   .enablePlugins(JmhPlugin)
   .dependsOn(root)
   .settings(
-    name                                  := "gatling-jdbc-plugin-benchmarks",
-    scalaVersion                          := "2.13.18",
-    publish / skip                        := true,
-    mimaFailOnNoPrevious                  := false,
-    mimaPreviousArtifacts                 := Set.empty,
-    coverageEnabled                       := false,
-    Compile / scalafix / unmanagedSources := Seq.empty,
+    name                     := "gatling-jdbc-plugin-benchmarks",
+    scalaVersion             := "2.13.18",
+    semanticdbEnabled        := true,
+    semanticdbVersion        := scalafixSemanticdb.revision,
+    Compile / scalafixConfig := Some(file(".scalafix-test.conf")),
+    publish / skip           := true,
+    mimaFailOnNoPrevious     := false,
+    mimaPreviousArtifacts    := Set.empty,
+    coverageEnabled          := false,
+    scalacOptions ++= commonScalacOptions,
     libraryDependencies ++= gatlingCore.map(_.withConfigurations(Some("compile"))),
   )
