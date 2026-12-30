@@ -61,7 +61,9 @@ object SqlIdentifier {
   private def segmentEnd(value: String, start: Int): Option[Int] =
     value.charAt(start) match {
       case quote @ ('"' | '`') => closingQuoteEnd(value, quote, start + 1)
-      case _                   => Some(value.indexOf('.', start)).filter(_ >= 0).orElse(Some(value.length))
+      case _                   =>
+        val dot = value.indexOf('.', start)
+        Some(if (dot >= 0) dot else value.length)
     }
 
   /** A doubled quote is an escaped one and does not close the segment. */
